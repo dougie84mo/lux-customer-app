@@ -65,3 +65,8 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 
 - 8521be3 Account › Help & Support: "Help center" and "System status" open the website in the browser again. "Contact support" and "My requests" stay inside the app.
 - 2d147cd Keyboard-safe form sheet kit added (no screen uses it yet; nothing visible).
+
+## 2026-11-28 — runtime 1.0.4 (since update train afab1f8)
+
+- 05cc498 Signing out and in as a different account no longer shows the previous account's bookings and account items: the app drops everything it had in memory when the signed-in account changes.
+- 50813fa, c6d33ec, c30404d Android only: forms keep the focused field above the keyboard (Contact support, sign in, profile, pay, the booking steps, the review sheet). iPhone screens render as before.
