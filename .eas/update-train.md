@@ -70,3 +70,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 
 - 05cc498 Signing out and in as a different account no longer shows the previous account's bookings and account items: the app drops everything it had in memory when the signed-in account changes.
 - 50813fa, c6d33ec, c30404d Android only: forms keep the focused field above the keyboard (Contact support, sign in, profile, pay, the booking steps, the review sheet). iPhone screens render as before.
+
+## 2026-11-28 (2) — runtime 1.0.4 (since update train 6469bba)
+
+- db7a872 Notifications follow whoever is signed in on the phone: signing in takes over the phone's push registration (it was refused for the second account on a phone), and Sign out releases it. Needs migration 0271 (applied).
