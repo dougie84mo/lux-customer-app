@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Appbar,
   Button,
@@ -28,6 +28,7 @@ import {
 import { useSubmitSupportTicket } from '@/lib/support';
 import { useHelpFeed } from '@/lib/help';
 import { categoryForArticle, findArticle, isArticleId } from '@/lib/helpLogic';
+import { FormScreen } from '@/components/form/FormScreen';
 
 // Contact support — one message into LUX's support queue
 // (submit_support_ticket, 0208 in ../app). Replies come by email, so the
@@ -135,11 +136,7 @@ function SupportScreen() {
           </Button>
         </View>
       ) : (
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <FormScreen ios="kav" contentContainerStyle={styles.scroll}>
             <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
               {t('support.intro')}
             </Text>
@@ -310,8 +307,7 @@ function SupportScreen() {
             >
               {t('support.send')}
             </Button>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </FormScreen>
       )}
     </View>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Appbar,
@@ -18,6 +18,7 @@ import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { avatarUrl, initialsOf, useUploadAvatar } from '@/lib/avatars';
 import { useAuth } from '@/lib/auth';
 import { useMyProfile, useUpdateMyProfile } from '@/lib/clientProfile';
+import { FormScreen } from '@/components/form/FormScreen';
 
 // Profile — the client's identity + contact info. Moved here from the Account
 // screen, which is now a hub of links.
@@ -92,7 +93,7 @@ function ProfileScreen() {
           <ActivityIndicator />
         </View>
       ) : (
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+        <FormScreen ios="adjust" contentContainerStyle={styles.scroll}>
           <Card>
             <Card.Content>
               <Text variant="titleMedium" style={{ marginBottom: 12 }}>
@@ -157,7 +158,7 @@ function ProfileScreen() {
           >
             {t('common:actions.save')}
           </Button>
-        </ScrollView>
+        </FormScreen>
       )}
 
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={2500}>

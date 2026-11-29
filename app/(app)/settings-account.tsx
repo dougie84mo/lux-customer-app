@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Appbar,
   Button,
@@ -21,6 +21,8 @@ import { changePasswordSchema } from '@/lib/schemas';
 import { getIdentities, linkGoogle, unlinkGoogle } from '@/lib/googleAuth';
 import { unlinkApple } from '@/lib/appleAuth';
 import { useDeleteAccount } from '@/lib/account';
+import { FormScreen } from '@/components/form/FormScreen';
+import { FormDialog } from '@/components/form/FormDialog';
 
 type PasswordField = 'newPassword' | 'confirmPassword';
 
@@ -157,7 +159,7 @@ function SettingsAccountScreen() {
         <Appbar.Content title={t('signIn.title')} />
       </Appbar.Header>
 
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8 }}>
+      <FormScreen ios="adjust" contentContainerStyle={{ paddingVertical: 8 }}>
         {/* Profile lives on its own screen; link it so this screen covers
             everything "account" the way the business app's does. */}
         <List.Section>
@@ -272,10 +274,10 @@ function SettingsAccountScreen() {
             onPress={() => setConfirmDelete(true)}
           />
         </List.Section>
-      </ScrollView>
+      </FormScreen>
 
       <Portal>
-        <Dialog visible={confirmDelete} onDismiss={() => !deleteAccount.isPending && setConfirmDelete(false)}>
+        <FormDialog visible={confirmDelete} onDismiss={() => !deleteAccount.isPending && setConfirmDelete(false)}>
           <Dialog.Title>{t('signIn.deleteTitle')}</Dialog.Title>
           <Dialog.Content>
             <Text variant="bodyMedium">{t('signIn.deleteBody')}</Text>
@@ -304,7 +306,7 @@ function SettingsAccountScreen() {
               {t('signIn.deleteAccount')}
             </Button>
           </Dialog.Actions>
-        </Dialog>
+        </FormDialog>
       </Portal>
 
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={2500}>

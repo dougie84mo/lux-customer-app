@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Appbar, Button, HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import { useFormat } from '@/lib/format';
 import { tMessage } from '@/lib/i18n';
 import { SUPPORT_CATEGORIES, SupportCategory } from '@/lib/schemas';
 import { SupportThreadMessage, useReplyToSupportRequest, useSupportThread } from '@/lib/support';
+import { FormScreen } from '@/components/form/FormScreen';
 
 const MAX_REPLY = 5000;
 const isKnownCategory = (c: string): c is SupportCategory =>
@@ -115,10 +116,7 @@ function SupportThreadScreen() {
         />
       </Appbar.Header>
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <FormScreen ios="kav" plain>
         {thread.isLoading ? (
           <View style={styles.center}>
             <ActivityIndicator />
@@ -187,7 +185,7 @@ function SupportThreadScreen() {
             </View>
           </View>
         )}
-      </KeyboardAvoidingView>
+      </FormScreen>
     </View>
   );
 }

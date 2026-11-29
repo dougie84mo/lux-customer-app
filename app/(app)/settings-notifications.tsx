@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Appbar,
   Button,
@@ -31,6 +31,7 @@ import {
 import { SMS_CONSENT_CTA, useMySmsStatus, useSetSmsConsent } from '@/lib/smsConsent';
 import { smsSwitchState, toE164US } from '@/lib/bookingLogic';
 import { useFormat } from '@/lib/format';
+import { FormScreen } from '@/components/form/FormScreen';
 
 type ChannelTab = 'app' | 'email' | 'text';
 
@@ -93,7 +94,7 @@ function SettingsNotificationsScreen() {
         />
       </View>
 
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <FormScreen ios="adjust" contentContainerStyle={styles.content}>
         {tab === 'app' && (
           <>
             <Card style={styles.card}>
@@ -206,7 +207,7 @@ function SettingsNotificationsScreen() {
             {upsert.error instanceof Error ? upsert.error.message : t('settings.saveFailed')}
           </Text>
         )}
-      </ScrollView>
+      </FormScreen>
 
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={3000}>
         {feedback ?? ''}

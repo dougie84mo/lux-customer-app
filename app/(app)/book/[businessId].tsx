@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Appbar,
@@ -53,6 +53,7 @@ import {
   useBookableProvidersForService,
   useServicesForProvider,
 } from '@/lib/schedules';
+import { FormScreen } from '@/components/form/FormScreen';
 
 // Whether a policy has anything worth showing the client.
 function hasPolicy(p: BookingPolicy): boolean {
@@ -358,10 +359,10 @@ function BookScreen() {
           </Text>
         </View>
       ) : (
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <FormScreen ios="kav"
+          contentContainerStyle={styles.scroll}
+          header={
+            <>
           {/* Status tabs — jump to any reachable step to change an earlier choice. */}
           <View style={styles.tabs}>
             {STEPS.map((label, i) => {
@@ -387,8 +388,24 @@ function BookScreen() {
               );
             })}
           </View>
-
-          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            </>
+          }
+          footer={
+          <View style={[styles.footer, { borderTopColor: theme.colors.outlineVariant }]}>
+            <Button mode="text" onPress={goBack} disabled={requestBooking.isPending}>
+              {step === 0 ? t('common:actions.cancel') : t('common:actions.back')}
+            </Button>
+            <Button
+              mode="contained"
+              onPress={goNext}
+              disabled={!canContinue || requestBooking.isPending}
+              loading={requestBooking.isPending}
+            >
+              {step === STEPS.length - 1 ? t('book.requestAppointment') : t('book.next')}
+            </Button>
+          </View>
+          }
+        >
             {/* -------------------------------------------------- STEP 1 */}
             {step === 0 ? (
               <>
@@ -832,23 +849,7 @@ function BookScreen() {
                 {validationError}
               </Text>
             ) : null}
-          </ScrollView>
-
-          {/* Sticky footer nav */}
-          <View style={[styles.footer, { borderTopColor: theme.colors.outlineVariant }]}>
-            <Button mode="text" onPress={goBack} disabled={requestBooking.isPending}>
-              {step === 0 ? t('common:actions.cancel') : t('common:actions.back')}
-            </Button>
-            <Button
-              mode="contained"
-              onPress={goNext}
-              disabled={!canContinue || requestBooking.isPending}
-              loading={requestBooking.isPending}
-            >
-              {step === STEPS.length - 1 ? t('book.requestAppointment') : t('book.next')}
-            </Button>
-          </View>
-        </KeyboardAvoidingView>
+        </FormScreen>
       )}
 
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={4000}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button, Divider, HelperText, Snackbar, Text, TextInput, useTheme } from 'react-native-paper';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,6 +11,7 @@ import { isAppleSignInAvailable, signInWithApple } from '@/lib/appleAuth';
 import { AuthForm, authSchema } from '@/lib/schemas';
 import { tMessage } from '@/lib/i18n';
 import { useTranslation } from 'react-i18next';
+import { FormScreen } from '@/components/form/FormScreen';
 
 type Mode = 'signin' | 'signup';
 
@@ -94,11 +95,13 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <FormScreen ios="kav" style={{ flex: 1, backgroundColor: theme.colors.background }} contentContainerStyle={styles.scroll} overlay={
+<>
+<Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={4000}>
+        {feedback ?? ''}
+      </Snackbar>
+</>
+}>
         <View style={styles.header}>
           <Text variant="headlineMedium" style={{ fontWeight: '700' }}>
             {t('login.title')}
@@ -236,12 +239,7 @@ export default function Login() {
         <Button mode="text" onPress={toggleMode} style={styles.secondary}>
           {isSignup ? t('login.switchToSignIn') : t('login.switchToSignUp')}
         </Button>
-      </ScrollView>
-
-      <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={4000}>
-        {feedback ?? ''}
-      </Snackbar>
-    </KeyboardAvoidingView>
+      </FormScreen>
   );
 }
 

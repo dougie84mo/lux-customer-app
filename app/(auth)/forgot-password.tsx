@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Button,
   HelperText,
@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { resetConfirmSchema, resetRequestSchema } from '@/lib/schemas';
 import { tMessage } from '@/lib/i18n';
 import { useTranslation } from 'react-i18next';
+import { FormScreen } from '@/components/form/FormScreen';
 
 type Step = 'request' | 'confirm';
 type ConfirmField = 'token' | 'newPassword' | 'confirmPassword';
@@ -105,11 +106,13 @@ export default function ForgotPassword() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <FormScreen ios="kav" style={{ flex: 1, backgroundColor: theme.colors.background }} contentContainerStyle={styles.scroll} overlay={
+<>
+<Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={5000}>
+        {feedback ?? ''}
+      </Snackbar>
+</>
+}>
         <View style={styles.header}>
           <Text variant="headlineMedium" style={{ fontWeight: '700' }}>
             {t('forgot.title')}
@@ -222,12 +225,7 @@ export default function ForgotPassword() {
         >
           {t('forgot.backToSignIn')}
         </Button>
-      </ScrollView>
-
-      <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={5000}>
-        {feedback ?? ''}
-      </Snackbar>
-    </KeyboardAvoidingView>
+      </FormScreen>
   );
 }
 

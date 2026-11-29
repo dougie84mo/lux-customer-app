@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Appbar,
@@ -28,6 +28,7 @@ import { avatarUrl, initialsOf } from '@/lib/avatars';
 import { useTranslation } from 'react-i18next';
 import { tMessage } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
+import { FormScreen } from '@/components/form/FormScreen';
 
 // Tip presets as a fraction of the service subtotal. Custom lets the client type
 // a dollar amount instead.
@@ -193,7 +194,7 @@ function PayScreen() {
           </Text>
         </View>
       ) : (
-        <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+        <FormScreen ios="adjust" contentContainerStyle={styles.body}>
           {!nativeAvailable ? (
             <Banner visible icon="cellphone-arrow-down" style={styles.banner}>
               {t('pay.nativeMissing')}
@@ -383,7 +384,7 @@ function PayScreen() {
               </Button>
             </>
           )}
-        </ScrollView>
+        </FormScreen>
       )}
 
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={5000}>

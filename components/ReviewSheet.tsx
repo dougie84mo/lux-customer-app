@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { useSubmitReview } from '@/lib/reviews';
 import type { MyBookingRequest } from '@/lib/booking';
+import { FormDialog } from '@/components/form/FormDialog';
 
 // Star-picker + optional comment for reviewing a completed booking. The review
 // is keyed by the appointment; we read the appointment id from the caller's own
@@ -85,7 +86,7 @@ export function ReviewSheet({
 
   return (
     <Portal>
-      <Dialog visible={!!booking} onDismiss={onClose}>
+      <FormDialog visible={!!booking} onDismiss={onClose}>
         <Dialog.Title>{t('review.title')}</Dialog.Title>
         <Dialog.Content>
           <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
@@ -128,7 +129,7 @@ export function ReviewSheet({
             {t('review.submit')}
           </Button>
         </Dialog.Actions>
-      </Dialog>
+      </FormDialog>
     </Portal>
   );
 }
