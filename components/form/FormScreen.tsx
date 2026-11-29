@@ -82,8 +82,12 @@ function AndroidForm({
   const keyboardTop = keyboard === 0 ? 0 : Platform.OS === 'ios' ? keyboard : keyboard + insets.bottom;
 
   const measure = useCallback(() => {
-    rootRef.current?.measureInWindow((_x, y, _w, h) => {
-      if (h > 0) setBottomGap(Math.max(0, windowHeight - (y + h)));
+    // measure(), not measureInWindow(): on Android measureInWindow leaves the
+    // status bar out of y (seen on a Galaxy S23+ 2026-11-28: y 64 for a view
+    // that starts 97 points down), which made the pad one status bar short.
+    // pageY is from the top of the app's root view, the whole window here.
+    rootRef.current?.measure((_x, _y, _w, h, _pageX, pageY) => {
+      if (h > 0) setBottomGap(Math.max(0, windowHeight - (pageY + h)));
     });
   }, [windowHeight]);
 
