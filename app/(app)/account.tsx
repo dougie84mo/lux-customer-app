@@ -7,7 +7,7 @@ import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { NotificationBell } from '@/components/NotificationBell';
-import { supabase } from '@/lib/supabase';
+import { signOutOfDevice } from '@/lib/push';
 import { useAuth } from '@/lib/auth';
 import { useMyProfile } from '@/lib/clientProfile';
 import { useMyMemberships } from '@/lib/businesses';
@@ -207,7 +207,7 @@ function AccountScreen() {
             title={t('hub.signOut')}
             titleStyle={{ color: theme.colors.error }}
             left={(p) => <List.Icon {...p} icon="logout" color={theme.colors.error} />}
-            onPress={() => supabase.auth.signOut()}
+            onPress={() => signOutOfDevice()}
           />
         </List.Section>
 

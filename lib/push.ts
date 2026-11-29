@@ -39,6 +39,35 @@ function easProjectId(): string | undefined {
   );
 }
 
+// The token this install registered in this run, so sign-out can release it.
+let registeredToken: string | null = null;
+
+/**
+ * Stop this phone receiving the signed-in account's pushes. Call BEFORE
+ * signing out (the delete needs the session; RLS only lets a user remove
+ * their own row). Best-effort and bounded: it never throws and never holds
+ * sign-out up for more than a couple of seconds.
+ */
+export async function releasePushToken(): Promise<void> {
+  const token = registeredToken;
+  if (!token) return;
+  registeredToken = null;
+  try {
+    await Promise.race([
+      supabase.from('user_push_tokens').delete().eq('token', token),
+      new Promise((resolve) => setTimeout(resolve, 2500)),
+    ]);
+  } catch (err) {
+    console.warn('push token release skipped', err);
+  }
+}
+
+/** Sign out of this phone: release its push token first, then end the session. */
+export async function signOutOfDevice(): Promise<void> {
+  await releasePushToken();
+  await supabase.auth.signOut();
+}
+
 /**
  * Acquire an Expo push token and upsert it for the signed-in user. Returns the
  * token, or null if registration couldn't complete (Expo Go, simulator, denied
@@ -85,23 +114,24 @@ export async function registerForPushNotifications(userId: string): Promise<stri
     const token = tokenResponse.data;
     if (!token) return null;
 
-    const { error } = await supabase.from('user_push_tokens').upsert(
-      {
-        user_id: userId,
-        token,
-        platform: platformTag(),
-        device_name: Device.deviceName ?? null,
-        last_used_at: new Date().toISOString(),
-        // Which LUX app this token belongs to (0257): the server sends staff
-        // pushes to the business app only and client pushes to LUX Booking only.
-        app: 'booking',
-      },
-      { onConflict: 'token' },
-    );
+    // claim_push_token (0271) gives this phone's token to the signed-in
+    // account, taking it from whoever used the phone before. A plain upsert
+    // was refused by RLS for the second account on a phone, which then got no
+    // pushes while the first account's kept arriving here.
+    // p_app (0257): the server sends staff pushes to the business app only and
+    // client pushes to LUX Booking only.
+    if (!userId) return null;
+    const { error } = await supabase.rpc('claim_push_token', {
+      p_token: token,
+      p_platform: platformTag(),
+      p_device_name: Device.deviceName ?? null,
+      p_app: 'booking',
+    });
     if (error) {
-      console.warn('push token upsert failed', error.message);
+      console.warn('push token claim failed', error.message);
       return null;
     }
+    registeredToken = token;
 
     return token;
   } catch (err) {
