@@ -4,10 +4,12 @@
 //    away when a field is brought into view.
 //  - The sheet's height is capped in points (never a percentage: see
 //    lib/sheet.ts) and is also capped to the space the keyboard leaves.
-//  - iOS: Paper's Modal sits in a full-screen layer iOS does not resize, so the
-//    sheet is lifted by the keyboard height (as OrientationDialog does).
-//    Android: no lift, the window is expected to resize (adjustResize); the
-//    height cap still applies. Not verified on a device.
+//  - Paper's Modal sits in a full-screen layer the keyboard does not resize,
+//    so the sheet is lifted by the keyboard height (as OrientationDialog does).
+//    That is true on Android too: the app is edge-to-edge (app.json), where
+//    adjustResize does nothing and the keyboard simply covers the window.
+//    Seen on a Galaxy S23+ 2026-11-28: without the lift the sheet shrank but
+//    stayed centred on the whole screen, with its lower half under the keys.
 //
 // Copied, not packaged: keep identical in app/ and customer-app/.
 import { ReactNode, RefObject } from 'react';
@@ -39,9 +41,10 @@ export function FormModal({
   const { height: windowHeight } = useWindowDimensions();
   const keyboard = useKeyboardHeight();
 
-  const lift = Platform.OS === 'ios' ? Math.max(0, keyboard - insets.bottom) : 0;
-  const taken = Platform.OS === 'ios' ? lift : keyboard;
-  const room = windowHeight - insets.top - insets.bottom - taken - SHEET_MARGIN * 2;
+  // iOS reports the keyboard height from the bottom of the screen, home
+  // indicator included; Android reports it from the top of the navigation bar.
+  const lift = Platform.OS === 'ios' ? Math.max(0, keyboard - insets.bottom) : keyboard;
+  const room = windowHeight - insets.top - insets.bottom - lift - SHEET_MARGIN * 2;
   const maxHeight = Math.max(240, Math.min(Math.round(windowHeight * maxHeightFraction), room));
 
   return (
