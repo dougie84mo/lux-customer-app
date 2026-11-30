@@ -74,3 +74,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-11-28 (2) — runtime 1.0.4 (since update train 6469bba)
 
 - db7a872 Notifications follow whoever is signed in on the phone: signing in takes over the phone's push registration (it was refused for the second account on a phone), and Sign out releases it. Needs migration 0271 (applied).
+
+## 2026-11-29 (1) — runtime 1.0.4 (since update train c80d767)
+
+- 03436b4 Account: Help center, System status and the other website links open in the phone's default browser (Chrome if that is your default) instead of a browser sheet inside the app.
