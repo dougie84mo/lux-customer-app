@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Appbar, Button, Icon, List, Surface, Text, useTheme } from 'react-native-paper';
 import { router, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { STATUS_URL } from '@/constants/support';
@@ -140,7 +140,7 @@ function SystemStatusScreen() {
         <Button
           mode="text"
           icon="open-in-new"
-          onPress={() => WebBrowser.openBrowserAsync(STATUS_URL).catch(() => {})}
+          onPress={() => Linking.openURL(STATUS_URL).catch(() => {})}
           style={styles.full}
         >
           {t('support.systemStatus.openFull')}

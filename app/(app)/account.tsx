@@ -17,12 +17,12 @@ import { deviceLocale } from '@/lib/i18n';
 import { LanguagePref, useLanguagePref } from '@/lib/localeSync';
 import { useUnreadSupportCount } from '@/lib/support';
 import { STATUS_URL, SUPPORT_URL } from '@/constants/support';
-import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 
 // Help center and System status open on the web (Doug, 2026-11-26: only
 // contacting support and following requests belong inside the app).
 function openInAppBrowser(url: string) {
-  WebBrowser.openBrowserAsync(url).catch(() => {});
+  Linking.openURL(url).catch(() => {});
 }
 
 // Account — the one hub, laid out like the business app's Settings tab: flat

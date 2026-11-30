@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Appbar, Button, Icon, List, Surface, Text, useTheme } from 'react-native-paper';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { HELP_APP, SUPPORT_URL } from '@/constants/support';
@@ -109,7 +109,7 @@ function HelpArticleScreen() {
             <Button
               mode="contained-tonal"
               icon="open-in-new"
-              onPress={() => WebBrowser.openBrowserAsync(SUPPORT_URL).catch(() => {})}
+              onPress={() => Linking.openURL(SUPPORT_URL).catch(() => {})}
             >
               {t('support.help.openWeb')}
             </Button>

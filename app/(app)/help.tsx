@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Appbar, Button, Icon, List, Surface, Text, useTheme } from 'react-native-paper';
 import { router, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { HELP_APP, SUPPORT_URL } from '@/constants/support';
@@ -36,7 +36,7 @@ function HelpScreen() {
 
   const contact = () =>
     router.push({ pathname: '/(app)/support', params: device ? { device } : {} });
-  const openWeb = () => WebBrowser.openBrowserAsync(SUPPORT_URL).catch(() => {});
+  const openWeb = () => Linking.openURL(SUPPORT_URL).catch(() => {});
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.colors.background }]}>
