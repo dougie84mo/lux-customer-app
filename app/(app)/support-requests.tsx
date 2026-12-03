@@ -10,6 +10,7 @@ import { useFormat } from '@/lib/format';
 import { tMessage } from '@/lib/i18n';
 import { SUPPORT_CATEGORIES, SupportCategory } from '@/lib/schemas';
 import { SupportRequestState, SupportThreadSummary, useMySupportThreads } from '@/lib/support';
+import { CHIP_TINT, withAlpha } from '@/lib/colorAlpha';
 
 const isKnownCategory = (c: string): c is SupportCategory =>
   (SUPPORT_CATEGORIES as readonly string[]).includes(c);
@@ -55,7 +56,7 @@ function SupportRequestsScreen() {
                 ? t(`support.categories.${item.category}`)
                 : t('support.categories.general')}
             </Text>
-            <Chip compact textStyle={{ color, fontSize: 12 }} style={{ backgroundColor: color + '22' }}>
+            <Chip compact textStyle={{ color, fontSize: 12 }} style={{ backgroundColor: withAlpha(color, CHIP_TINT) }}>
               {t(`support.requests.state.${item.state}`)}
             </Chip>
           </View>

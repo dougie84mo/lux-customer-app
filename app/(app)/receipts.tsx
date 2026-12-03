@@ -7,6 +7,7 @@ import { Receipt, SaleStatus, useMyReceipts } from '@/lib/payments';
 import { useTranslation } from 'react-i18next';
 import { tMessage } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
+import { CHIP_TINT, withAlpha } from '@/lib/colorAlpha';
 
 // Sale kinds with a translated label (payments:kind.*). Unknowns fall back to
 // a title-cased version of the raw kind.
@@ -70,7 +71,7 @@ function ReceiptsScreen() {
             <Chip
               compact
               textStyle={{ color: status.color, fontSize: 12 }}
-              style={{ backgroundColor: status.color + '22' }}
+              style={{ backgroundColor: withAlpha(status.color, CHIP_TINT) }}
             >
               {status.label}
             </Chip>

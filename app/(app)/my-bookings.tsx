@@ -33,6 +33,7 @@ import { isBookingUpcoming } from '@/lib/bookingLogic';
 import { useMyWalkInRequests, type MyWalkInRequest, type WalkInStatus } from '@/lib/walkIn';
 import { isWalkInUpcoming, walkInWhenMs } from '@/lib/walkInLogic';
 import { useFormat } from '@/lib/format';
+import { CHIP_TINT, withAlpha } from '@/lib/colorAlpha';
 
 // Labels come from booking:myBookings.status.<STATUS>.
 const STATUS_COLOR: Record<BookingRequestStatus, string> = {
@@ -197,7 +198,7 @@ function MyBookingsScreen() {
             <Chip compact icon="walk" textStyle={styles.walkInChipText}>
               {t('myBookings.walkIn.label')}
             </Chip>
-            <Chip compact textStyle={{ color, fontSize: 12 }} style={{ backgroundColor: color + '22' }}>
+            <Chip compact textStyle={{ color, fontSize: 12 }} style={{ backgroundColor: withAlpha(color, CHIP_TINT) }}>
               {t(`myBookings.walkIn.status.${w.status}`)}
             </Chip>
           </View>
@@ -292,7 +293,7 @@ function MyBookingsScreen() {
             <Chip
               compact
               textStyle={{ color: display.color, fontSize: 12 }}
-              style={{ backgroundColor: display.color + '22' }}
+              style={{ backgroundColor: withAlpha(display.color, CHIP_TINT) }}
             >
               {display.label}
             </Chip>
