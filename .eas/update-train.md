@@ -78,3 +78,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-11-29 (1) — runtime 1.0.4 (since update train c80d767)
 
 - 03436b4 Account: Help center, System status and the other website links open in the phone's default browser (Chrome if that is your default) instead of a browser sheet inside the app.
+
+## 2026-12-03 (1) — runtime 1.0.4 (since 6c320c1)
+
+- c6a66ae Account > My requests no longer crashes in dark mode ("Unable to parse color from string"). The same fix covers the status chips on My bookings and Receipts.
