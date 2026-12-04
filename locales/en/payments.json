@@ -108,6 +108,7 @@
     "noClientSecret": "No client secret returned",
     "nativeMissing": "Payments need the latest app build — rebuild/reinstall the dev client.",
     "stripeNotConfigured": "Stripe is not configured for {{mode}} mode — the server did not return a publishable key. Check the platform Stripe settings for this account.",
-    "checkoutFailed": "Checkout failed"
+    "checkoutFailed": "Checkout failed",
+    "shopNotReady": "This shop isn’t taking payments in the app yet. You can pay at the shop."
   }
 }

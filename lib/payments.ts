@@ -21,6 +21,11 @@ async function invokeError(error: unknown): Promise<Error> {
   } catch {
     // keep the generic message
   }
+  // The shop has no payment account yet (seed shops, or one still onboarding):
+  // say so in the client's language instead of the raw server text.
+  if (detail === 'business is not set up to take payments yet') {
+    detail = 'payments:errors.shopNotReady';
+  }
   return new Error(detail);
 }
 

@@ -108,6 +108,7 @@
     "noClientSecret": "No se recibió la clave secreta del pago",
     "nativeMissing": "Los pagos necesitan la versión más reciente de la app; recompila o reinstala el cliente de desarrollo.",
     "stripeNotConfigured": "Stripe no está configurado para el modo {{mode}}: el servidor no devolvió una clave publicable. Revisa la configuración de Stripe de la plataforma para esta cuenta.",
-    "checkoutFailed": "No se pudo completar el pago"
+    "checkoutFailed": "No se pudo completar el pago",
+    "shopNotReady": "Esta tienda todavía no acepta pagos en la app. Puedes pagar en la tienda."
   }
 }
