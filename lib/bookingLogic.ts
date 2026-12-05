@@ -83,6 +83,31 @@ export function startOfDayMs(now: number): number {
   return d.getTime();
 }
 
+/** What became of the appointment behind a booking (my_booking_outcomes, 0287). */
+export type BookingOutcome = {
+  appointment_status: string;
+  tags: string[];
+};
+
+/**
+ * Fold the appointment's real outcome into a booking.
+ *
+ * A booking request stays CONFIRMED when the SHOP cancels the appointment or
+ * marks the client a no-show (stored as CANCELLED + the `no_show` tag), so on
+ * its own it reads as a visit that happened. With the outcome applied it
+ * becomes CANCELLED, and `no_show` says which kind, so every rule below
+ * (upcoming, payable, payment due) treats it as closed.
+ */
+export function applyBookingOutcome<T extends { status: string }>(
+  booking: T,
+  outcome: BookingOutcome | undefined,
+): T & { no_show: boolean } {
+  if (!outcome || booking.status !== 'CONFIRMED' || outcome.appointment_status !== 'CANCELLED') {
+    return { ...booking, no_show: false };
+  }
+  return { ...booking, status: 'CANCELLED', no_show: outcome.tags.includes('no_show') };
+}
+
 // "Upcoming" while still live (requested/confirmed) and on today-or-later.
 export function isBookingUpcoming(b: BookingLike, now: number): boolean {
   if (b.status !== 'PENDING' && b.status !== 'CONFIRMED') return false;

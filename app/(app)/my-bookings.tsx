@@ -267,7 +267,9 @@ function MyBookingsScreen() {
       !!takingPayments.data?.has(item.business_id);
 
     // Display status: an attended booking reads as "Completed", not "Confirmed".
-    const display = attended
+    const display = item.no_show
+      ? { label: t('myBookings.status.NO_SHOW'), color: '#c62828' }
+      : attended
       ? { label: t('myBookings.status.COMPLETED'), color: '#2e7d32' }
       : { label: t(`myBookings.status.${item.status}`), color: STATUS_COLOR[item.status] };
     const whenText = f.date(when, 'weekdayDateTime');

@@ -94,7 +94,8 @@
       "CONFIRMED": "Confirmed",
       "DECLINED": "Declined",
       "CANCELLED": "Cancelled",
-      "COMPLETED": "Completed"
+      "COMPLETED": "Completed",
+      "NO_SHOW": "No-show"
     },
     "when": {
       "completed": "Completed {{when}}",

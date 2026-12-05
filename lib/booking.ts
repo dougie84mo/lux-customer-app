@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { PHOTO_CONSENT_VERSION } from './photoConsent';
+import { applyBookingOutcome, type BookingOutcome } from './bookingLogic';
 import type { DepositTiming, DepositType } from './bookingLogic';
 
 // Pure deposit math lives in ./bookingLogic (unit-tested); re-export so existing
@@ -71,6 +72,9 @@ export type BookingPolicy = {
 export type BookingRequestStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED';
 
 export type MyBookingRequest = {
+  /** The client did not turn up (appointment tagged `no_show`, 0286). Set by
+   *  useMyBookingRequests; the booking's status reads CANCELLED alongside it. */
+  no_show?: boolean;
   id: string;
   business_id: string;
   business_name: string;
@@ -194,9 +198,22 @@ export function useMyBookingRequests() {
   return useQuery({
     queryKey: ['my-booking-requests'],
     queryFn: async (): Promise<MyBookingRequest[]> => {
-      const { data, error } = await supabase.rpc('my_booking_requests');
+      // The outcome lookup (0287) rides along: if it fails the list still
+      // loads, just without no-show / shop-cancelled corrections.
+      const [{ data, error }, outcomes] = await Promise.all([
+        supabase.rpc('my_booking_requests'),
+        supabase.rpc('my_booking_outcomes'),
+      ]);
       if (error) throw error;
-      return (data ?? []) as MyBookingRequest[];
+      const byRequest = new Map<string, BookingOutcome>(
+        ((outcomes.data ?? []) as ({ request_id: string } & BookingOutcome)[]).map((o) => [
+          o.request_id,
+          { appointment_status: o.appointment_status, tags: o.tags ?? [] },
+        ]),
+      );
+      return ((data ?? []) as MyBookingRequest[]).map((b) =>
+        applyBookingOutcome(b, byRequest.get(b.id)),
+      );
     },
   });
 }

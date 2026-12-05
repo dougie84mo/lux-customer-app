@@ -1,4 +1,5 @@
 import {
+  applyBookingOutcome,
   bookingStartMs,
   depositAmountCents,
   depositAppliesAtBooking,
@@ -98,6 +99,42 @@ describe('startOfDayMs', () => {
     expect(d.getMinutes()).toBe(0);
     expect(d.getSeconds()).toBe(0);
     expect(d.getMilliseconds()).toBe(0);
+  });
+});
+
+describe('applyBookingOutcome', () => {
+  it('leaves a booking alone when there is no outcome', () => {
+    expect(applyBookingOutcome(baseBooking(), undefined)).toMatchObject({
+      status: 'CONFIRMED',
+      no_show: false,
+    });
+  });
+
+  it('leaves a booking alone while the appointment is still on', () => {
+    const out = applyBookingOutcome(baseBooking(), { appointment_status: 'COMPLETED', tags: [] });
+    expect(out).toMatchObject({ status: 'CONFIRMED', no_show: false });
+  });
+
+  it('turns a shop-cancelled appointment into a cancelled booking', () => {
+    const out = applyBookingOutcome(baseBooking(), { appointment_status: 'CANCELLED', tags: [] });
+    expect(out).toMatchObject({ status: 'CANCELLED', no_show: false });
+    expect(isPayable(out)).toBe(false);
+  });
+
+  it('marks a no-show', () => {
+    const out = applyBookingOutcome(baseBooking(), {
+      appointment_status: 'CANCELLED',
+      tags: ['rescheduled', 'no_show'],
+    });
+    expect(out).toMatchObject({ status: 'CANCELLED', no_show: true });
+  });
+
+  it('does not touch a booking the client already cancelled', () => {
+    const out = applyBookingOutcome(baseBooking({ status: 'CANCELLED' }), {
+      appointment_status: 'CANCELLED',
+      tags: ['no_show'],
+    });
+    expect(out.no_show).toBe(false);
   });
 });
 
