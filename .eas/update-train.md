@@ -91,3 +91,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-05 (1) — runtime 1.0.4 (since 95a5f78)
 
 - 448fc2d Sign-in screen says "LUX Booking" with the subtitle "Sign in to book and manage your appointments" instead of the business app text (en + es).
+
+## 2026-12-05 (2) — runtime 1.0.4 (since 4074442)
+
+- f19583f Settings → Notifications → Text, and the text opt-in on the booking screen: if you replied STOP to one of our texts, a red note explains texts are blocked until you send START, with a Text START button that opens Messages ready to send.
