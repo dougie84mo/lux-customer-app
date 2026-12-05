@@ -144,7 +144,9 @@ read keyed off `auth.uid()`:
   `customers` row by `user_id`). Availability: `available_slots` /
   `available_days` (+ `_any` variants) honouring schedules, capabilities,
   time-off, horizon, per-member interval/buffer.
-- **Manage:** `my_booking_requests`, `cancel_booking_request`,
+- **Manage:** `my_booking_requests` (+ `my_booking_outcomes`, `0287`: the
+  appointment's real status and tags, folded in by `applyBookingOutcome` so a
+  no-show or a shop cancellation stops reading as Completed), `cancel_booking_request`,
   `reschedule_booking_request`, `client_check_in` — cancellation-window rules
   are enforced server-side.
 - **Pay:** `create-payment-intent` / `create-deposit-intent` Edge Functions →
