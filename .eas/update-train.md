@@ -82,3 +82,8 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-03 (1) — runtime 1.0.4 (since 6c320c1)
 
 - c6a66ae Account > My requests no longer crashes in dark mode ("Unable to parse color from string"). The same fix covers the status chips on My bookings and Receipts.
+
+## 2026-12-04 (1) — runtime 1.0.4 (since b910d10)
+
+- 922f8d2 Pay: a shop with no payment account now shows "This shop isn't taking payments in the app yet. You can pay at the shop." instead of the raw server error (en + es).
+- 150e67f Pay now and the pay reminder are hidden for shops that can't take in-app payments (seed shops, shops still onboarding) — server check 0281.
