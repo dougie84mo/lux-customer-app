@@ -27,10 +27,14 @@ import {
   useServiceCategories,
 } from '@/lib/booking';
 import { useDeviceLocation } from '@/lib/location';
-import { useBusinessTypeLabel, useServiceCategoryLabel } from '@/lib/businesses';
+import {
+  BUSINESS_TYPES,
+  useBusinessTypeLabel,
+  useServiceCategoryLabel,
+} from '@/lib/businesses';
 import { tMessage } from '@/lib/i18n';
 
-const TYPE_OPTIONS = ['BARBER', 'SALON', 'SPA'] as const;
+const TYPE_OPTIONS = BUSINESS_TYPES;
 
 // Section header with Select-all / Deselect-all, mirroring the business app's
 // Appointments filter modal.

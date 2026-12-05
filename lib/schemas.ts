@@ -56,7 +56,16 @@ export const resetConfirmSchema = z
 export type ResetConfirmForm = z.infer<typeof resetConfirmSchema>;
 
 // ----- Onboarding -----
-export const businessTypeSchema = z.enum(['BARBER', 'SALON', 'SPA']);
+export const businessTypeSchema = z.enum([
+  'BARBER',
+  'SALON',
+  'SPA',
+  'NAIL_SALON',
+  'LASH_BROW',
+  'TATTOO_PIERCING',
+  'MED_SPA',
+  'OTHER',
+]);
 export type BusinessType = z.infer<typeof businessTypeSchema>;
 
 export const onboardingSchema = z.object({

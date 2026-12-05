@@ -2,7 +2,12 @@
   "types": {
     "BARBER": "Barbería",
     "SALON": "Salón",
-    "SPA": "Spa"
+    "SPA": "Spa",
+    "NAIL_SALON": "Salón de uñas",
+    "LASH_BROW": "Pestañas y cejas",
+    "TATTOO_PIERCING": "Tatuajes y perforaciones",
+    "MED_SPA": "Spa médico",
+    "OTHER": "Otro"
   },
   "home": {
     "title": "LUX Booking",
@@ -153,6 +158,26 @@
     "waxing": "Depilación con cera",
     "nails": "Uñas",
     "bodyTreatment": "Tratamiento corporal",
-    "browsLashes": "Cejas y pestañas"
+    "browsLashes": "Cejas y pestañas",
+    "manicure": "Manicura",
+    "pedicure": "Pedicura",
+    "gel": "Gel",
+    "acrylics": "Acrílicas",
+    "nailArt": "Decoración de uñas",
+    "removal": "Retiro",
+    "lashExtensions": "Extensiones de pestañas",
+    "lashLift": "Lifting de pestañas",
+    "browShaping": "Diseño de cejas",
+    "browTint": "Tinte de cejas",
+    "lamination": "Laminado",
+    "tattoo": "Tatuaje",
+    "flash": "Flash",
+    "coverUp": "Cobertura",
+    "touchUp": "Retoque",
+    "piercing": "Perforación",
+    "consultation": "Consulta",
+    "injectables": "Inyectables",
+    "laser": "Láser",
+    "peel": "Peeling"
   }
 }

@@ -11,7 +11,7 @@ export type BusinessMembershipRow = {
   business: {
     id: string;
     name: string;
-    type: 'BARBER' | 'SALON' | 'SPA';
+    type: string;
     logo_url: string | null;
   } | null;
 };
@@ -19,7 +19,7 @@ export type BusinessMembershipRow = {
 export type BusinessRow = {
   id: string;
   name: string;
-  type: 'BARBER' | 'SALON' | 'SPA';
+  type: string;
   logo_url: string | null;
   description: string | null;
   // Cancellation / no-show policy (migration 0044). Fees are saved now but only
@@ -84,7 +84,7 @@ export function useUpdateBusiness() {
     mutationFn: async (input: {
       id: string;
       name: string;
-      type: 'BARBER' | 'SALON' | 'SPA';
+      type: string;
       logoUrl?: string | null;
       description?: string | null;
     }) => {
@@ -124,7 +124,16 @@ export function useMyMemberships(userId: string | undefined) {
   });
 }
 
-const BUSINESS_TYPES = ['BARBER', 'SALON', 'SPA'] as const;
+export const BUSINESS_TYPES = [
+  'BARBER',
+  'SALON',
+  'SPA',
+  'NAIL_SALON',
+  'LASH_BROW',
+  'TATTOO_PIERCING',
+  'MED_SPA',
+  'OTHER',
+] as const;
 type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 /** "BARBER" → "Barber" / "Barbería". An unknown type (a newer enum value than
@@ -162,6 +171,26 @@ const STANDARD_CATEGORY_KEYS = {
   Nails: 'nails',
   'Body treatment': 'bodyTreatment',
   'Brows & lashes': 'browsLashes',
+  Manicure: 'manicure',
+  Pedicure: 'pedicure',
+  Gel: 'gel',
+  Acrylics: 'acrylics',
+  'Nail art': 'nailArt',
+  Removal: 'removal',
+  'Lash extensions': 'lashExtensions',
+  'Lash lift': 'lashLift',
+  'Brow shaping': 'browShaping',
+  'Brow tint': 'browTint',
+  Lamination: 'lamination',
+  Tattoo: 'tattoo',
+  Flash: 'flash',
+  'Cover-up': 'coverUp',
+  'Touch-up': 'touchUp',
+  Piercing: 'piercing',
+  Consultation: 'consultation',
+  Injectables: 'injectables',
+  Laser: 'laser',
+  Peel: 'peel',
 } as const;
 type StandardCategoryKey = (typeof STANDARD_CATEGORY_KEYS)[keyof typeof STANDARD_CATEGORY_KEYS];
 
