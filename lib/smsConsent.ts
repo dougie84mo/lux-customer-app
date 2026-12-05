@@ -11,7 +11,7 @@
 // both in the same release that changes SMS_CONSENT_CTA below.
 
 import { useCallback, useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
@@ -99,7 +99,59 @@ export function useSetSmsConsent() {
     onSuccess: (row) => {
       if (row) qc.setQueryData(['my-sms-status'], row);
       qc.invalidateQueries({ queryKey: ['my-sms-status'] });
+      qc.invalidateQueries({ queryKey: ['my-sms-carrier-stopped'] });
       qc.invalidateQueries({ queryKey: ['my-profile'] });
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// The carrier's own STOP block (0284). A STOP reply is enforced by the texting
+// service: nothing reaches the number until the person texts START from their
+// phone, whatever this app's switch says. While that is so, the apps show how
+// to lift it, with a button that opens Messages with START typed.
+
+/** The number LUX texts come from (Telnyx). */
+export const SMS_FROM_E164 = '+12677341011';
+export const SMS_FROM_DISPLAY = '(267) 734-1011';
+
+export function useSmsCarrierStopped(enabled = true) {
+  const query = useQuery({
+    queryKey: ['my-sms-carrier-stopped'],
+    enabled,
+    queryFn: async (): Promise<boolean> => {
+      const { data, error } = await supabase.rpc('my_sms_carrier_stopped');
+      if (error) throw error;
+      return data === true;
+    },
+  });
+  // Clears when the START reply arrives off-device: re-read on focus and when
+  // the app comes back from Messages.
+  const { refetch } = query;
+  useFocusEffect(
+    useCallback(() => {
+      if (enabled) refetch();
+    }, [enabled, refetch]),
+  );
+  useEffect(() => {
+    if (!enabled) return;
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') refetch();
+    });
+    return () => sub.remove();
+  }, [enabled, refetch]);
+  return query;
+}
+
+/** Open Messages with START typed to the LUX number. iOS takes '&body=',
+ *  Android '?body='. Resolves false when no messaging app could be opened. */
+export async function openStartText(): Promise<boolean> {
+  const url =
+    Platform.OS === 'ios' ? `sms:${SMS_FROM_E164}&body=START` : `sms:${SMS_FROM_E164}?body=START`;
+  try {
+    await Linking.openURL(url);
+    return true;
+  } catch {
+    return false;
+  }
 }

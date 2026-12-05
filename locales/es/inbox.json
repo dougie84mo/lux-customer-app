@@ -122,9 +122,14 @@
     "turnedOn": "Mensajes de texto activados.",
     "turnedOff": "Mensajes de texto desactivados. No te enviaremos mensajes de texto.",
     "updateFailed": "No se pudieron actualizar los mensajes de texto",
+    "carrier": {
+      "body": "Los mensajes a tu teléfono están bloqueados porque respondiste STOP a uno de nuestros textos. Activarlos aquí no lo deshace. Envía START al {{number}} desde tu teléfono para recibirlos.",
+      "button": "Enviar START",
+      "noApp": "No se pudo abrir Mensajes. Envía START al {{number}} desde tu teléfono."
+    },
     "switch": {
       "on": "Activados: responde STOP a cualquier texto para darte de baja",
-      "stopped": "Desactivados: respondiste STOP a un texto. Responde START o actívalos para reanudar",
+      "stopped": "Desactivados: respondiste STOP a un texto. Envía START para volver a activarlos",
       "termsChanged": "Cambiaron nuestros términos de mensajes: actívalos de nuevo para continuar",
       "off": "Desactivados"
     }

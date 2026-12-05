@@ -122,9 +122,14 @@
     "turnedOn": "Text messages on.",
     "turnedOff": "Text messages off. You will not be texted.",
     "updateFailed": "Could not update text messages",
+    "carrier": {
+      "body": "Texts to your phone are blocked because you replied STOP to one of our texts. Switching on here can’t undo that. Send START to {{number}} from your phone to let them through.",
+      "button": "Text START",
+      "noApp": "Couldn’t open Messages. Text START to {{number}} from your phone."
+    },
     "switch": {
       "on": "On — reply STOP to any text to opt out",
-      "stopped": "Off — you replied STOP to a text. Reply START or switch on to resume",
+      "stopped": "Off — you replied STOP to a text. Send START to turn texts back on",
       "termsChanged": "Our text terms changed — turn on again to continue",
       "off": "Off"
     }

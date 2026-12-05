@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SmsStartNotice } from '@/components/SmsStartNotice';
 import { StyleSheet, View } from 'react-native';
 import {
   Appbar,
@@ -357,6 +358,7 @@ function TextMessagesCard({
               onValueChange={onToggle}
             />
           </View>
+          <SmsStartNotice enabled={!!userId} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8, marginTop: 2 }}>
             <Button
               compact

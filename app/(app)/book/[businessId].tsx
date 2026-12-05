@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SmsStartNotice } from '@/components/SmsStartNotice';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
@@ -669,6 +670,9 @@ function BookScreen() {
                         <Text variant="bodySmall" style={styles.policyLine}>
                           {t('book.sms.already', { phone: smsStatus?.phone_e164 ?? '' })}
                         </Text>
+                      ) : null}
+                      {smsPrompt === 'already' ? (
+                        <SmsStartNotice />
                       ) : (
                         <>
                           <Text variant="bodySmall" style={styles.policyLine}>
@@ -683,6 +687,7 @@ function BookScreen() {
                             labelStyle={{ textAlign: 'left' }}
                             style={{ paddingHorizontal: 0 }}
                           />
+                          <SmsStartNotice enabled={smsOptIn} />
                           {smsOptIn && smsNeedsPhone ? (
                             <TextInput
                               mode="outlined"
