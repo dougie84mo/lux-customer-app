@@ -87,3 +87,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 
 - 922f8d2 Pay: a shop with no payment account now shows "This shop isn't taking payments in the app yet. You can pay at the shop." instead of the raw server error (en + es).
 - 150e67f Pay now and the pay reminder are hidden for shops that can't take in-app payments (seed shops, shops still onboarding) — server check 0281.
+
+## 2026-12-05 (1) — runtime 1.0.4 (since 95a5f78)
+
+- 448fc2d Sign-in screen says "LUX Booking" with the subtitle "Sign in to book and manage your appointments" instead of the business app text (en + es).
