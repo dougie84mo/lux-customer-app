@@ -201,6 +201,25 @@ export function useMyBookingRequests() {
   });
 }
 
+// Shops that can take an in-app payment right now (0281: a connected Stripe
+// account in the shop's mode with charges enabled — the same rule
+// create-payment-intent applies). Seed shops and shops still onboarding are
+// left out, so the app hides Pay now for them instead of failing at the server.
+export function useBusinessesTakingPayments(businessIds: string[]) {
+  const ids = [...new Set(businessIds)].sort();
+  return useQuery({
+    queryKey: ['businesses-taking-payments', ids],
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<Set<string>> => {
+      const { data, error } = await supabase.rpc('businesses_taking_payments', {
+        p_business_ids: ids,
+      });
+      if (error) throw error;
+      return new Set((data ?? []) as string[]);
+    },
+  });
+}
+
 export function useRequestBooking() {
   const qc = useQueryClient();
   return useMutation({

@@ -8,7 +8,11 @@ import { useMyBookingRequests } from '@/lib/booking';
 // Keep the component hermetic: mock the data hooks (which otherwise pull in the
 // Supabase client + native modules) and the router. The pure window logic in
 // lib/bookingLogic stays real — that's what we're exercising through the UI.
-jest.mock('@/lib/booking', () => ({ useMyBookingRequests: jest.fn() }));
+jest.mock('@/lib/booking', () => ({
+  useMyBookingRequests: jest.fn(),
+  // biz-1 takes in-app payments; any other shop has no payment account (0281).
+  useBusinessesTakingPayments: () => ({ data: new Set(['biz-1']) }),
+}));
 jest.mock('@/lib/businessDetail', () => ({ useBusinessPublic: () => ({ data: null }) }));
 jest.mock('@/lib/avatars', () => ({ avatarUrl: () => null, initialsOf: () => 'XX' }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -80,6 +84,12 @@ describe('DuePaymentPrompt', () => {
         }),
       ],
     });
+    renderPrompt();
+    expect(screen.queryByText('Time to pay?')).toBeNull();
+  });
+
+  it('stays hidden when the shop cannot take payments in the app', () => {
+    mockBookings.mockReturnValue({ data: [booking({ business_id: 'biz-seed' })] });
     renderPrompt();
     expect(screen.queryByText('Time to pay?')).toBeNull();
   });

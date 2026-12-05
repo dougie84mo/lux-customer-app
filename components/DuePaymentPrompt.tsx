@@ -3,7 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { Avatar, Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { useMyBookingRequests } from '@/lib/booking';
+import { useBusinessesTakingPayments, useMyBookingRequests } from '@/lib/booking';
 import { bookingStartMs, isPaymentDue } from '@/lib/bookingLogic';
 import { useBusinessPublic } from '@/lib/businessDetail';
 import { avatarUrl, initialsOf } from '@/lib/avatars';
@@ -23,6 +23,8 @@ export function DuePaymentPrompt() {
   const { t } = useTranslation(['payments', 'common']);
   const f = useFormat();
   const { data } = useMyBookingRequests();
+  // Only shops that can take an in-app payment (0281) get the pay reminder.
+  const takingPayments = useBusinessesTakingPayments((data ?? []).map((b) => b.business_id));
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   // Bumped on foreground to force a fresh time evaluation.
   const [tick, setTick] = useState(0);
@@ -39,11 +41,16 @@ export function DuePaymentPrompt() {
     const now = Date.now();
     return (
       (data ?? [])
-        .filter((b) => isPaymentDue(b, now, BEFORE_MS, AFTER_MS) && !dismissed.has(b.id))
+        .filter(
+          (b) =>
+            isPaymentDue(b, now, BEFORE_MS, AFTER_MS) &&
+            !dismissed.has(b.id) &&
+            !!takingPayments.data?.has(b.business_id),
+        )
         // Soonest start first — pay for the appointment you're actually at.
         .sort((a, b) => bookingStartMs(a) - bookingStartMs(b))[0] ?? null
     );
-  }, [data, dismissed, tick]);
+  }, [data, dismissed, tick, takingPayments.data]);
 
   // Company logo for the payee (hook order stays stable — always called).
   const biz = useBusinessPublic(due?.business_id);

@@ -26,6 +26,7 @@ import {
   MyBookingRequest,
   useCancelBookingRequest,
   useClientCheckIn,
+  useBusinessesTakingPayments,
   useMyBookingRequests,
   useRescheduleBookingRequest,
 } from '@/lib/booking';
@@ -69,6 +70,7 @@ function MyBookingsScreen() {
   const { t } = useTranslation(['booking', 'common']);
   const f = useFormat();
   const { data, isLoading, error, refetch } = useMyBookingRequests();
+  const takingPayments = useBusinessesTakingPayments((data ?? []).map((b) => b.business_id));
   // Walk-ins ride along: if their read fails the bookings list still shows.
   const { data: walkIns, refetch: refetchWalkIns } = useMyWalkInRequests({ poll: true });
   const refetchAll = useCallback(() => Promise.all([refetch(), refetchWalkIns()]), [refetch, refetchWalkIns]);
@@ -255,8 +257,14 @@ function MyBookingsScreen() {
     // Payable: a confirmed booking with an assigned barber + service (the client
     // pay path requires both server-side), not already paid. Covers pay-ahead and
     // pay-after; the pay screen resolves the appointment + shows a receipt too.
+    // Also hidden when the shop has no payment account yet (seed shops, or one
+    // still onboarding) — the client pays at the shop instead (0281).
     const payable =
-      item.status === 'CONFIRMED' && !!item.employee_id && !!item.service_id && !paid;
+      item.status === 'CONFIRMED' &&
+      !!item.employee_id &&
+      !!item.service_id &&
+      !paid &&
+      !!takingPayments.data?.has(item.business_id);
 
     // Display status: an attended booking reads as "Completed", not "Confirmed".
     const display = attended
