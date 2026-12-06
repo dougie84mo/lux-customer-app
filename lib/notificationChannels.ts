@@ -6,9 +6,9 @@ import { supabase } from './supabase';
 // Same table and hooks as the business app's lib/notificationChannels.ts —
 // keep the two files in step. The row is keyed by USER: a client who also
 // works at a salon has one set of switches, not two. The client app only
-// shows the two categories that ever reach a client (booking activity and
-// appointment reminders); the payments / payroll columns stay at their
-// defaults and are never surfaced here.
+// shows the categories that reach a client (booking activity, appointment
+// reminders, and since 0290 payment receipts); the payroll columns stay at
+// their defaults and are never surfaced here.
 export type NotificationCategory = 'bookings' | 'reminders' | 'payments' | 'payroll';
 
 export type UserNotificationChannels = {
@@ -24,6 +24,10 @@ export type UserNotificationChannels = {
   email_payments: boolean;
   email_payroll: boolean;
   email_product: boolean;
+  // Text switches: only matter with a standing opt-in (set_sms_consent, 0290).
+  sms_bookings: boolean;
+  sms_reminders: boolean;
+  sms_payments: boolean;
 };
 
 export const DEFAULT_NOTIFICATION_CHANNELS: UserNotificationChannels = {
@@ -37,21 +41,34 @@ export const DEFAULT_NOTIFICATION_CHANNELS: UserNotificationChannels = {
   email_payments: true,
   email_payroll: true,
   email_product: false,
+  sms_bookings: false,
+  sms_reminders: false,
+  sms_payments: false,
 };
 
+// Payment TEXTS are built on the server (0290: sms_payments,
+// sms_recipients) but their sample messages are not yet approved
+// on the carrier campaign (prompts/SMS_TELNYX_RUNBOOK.md §3), so nothing sends
+// them and the switch stays hidden. Flip this when the samples are
+// approved and the senders are wired.
+export const SMS_MONEY_TEXTS_ENABLED = false;
+
+
 const CHANNEL_SELECT =
-  'push_bookings, push_reminders, push_payments, push_payroll, push_support, email_bookings, email_reminders, email_payments, email_payroll, email_product';
+  'push_bookings, push_reminders, push_payments, push_payroll, push_support, email_bookings, email_reminders, email_payments, email_payroll, email_product, sms_bookings, sms_reminders, sms_payments';
 
 // The rows shown on the App and Email tabs of Settings › Notifications. The
 // senders (notify-booking-*, the reminder cron) filter on exactly these keys.
 // Each row's title / description, in the client's words, lives in the inbox
 // dictionary: inbox:settings.categories.<key>.{title,description}.
 export const CLIENT_NOTIFICATION_CATEGORIES: {
-  key: Extract<NotificationCategory, 'bookings' | 'reminders'>;
+  key: Extract<NotificationCategory, 'bookings' | 'reminders' | 'payments'>;
   icon: string;
 }[] = [
   { key: 'bookings', icon: 'calendar-check' },
   { key: 'reminders', icon: 'bell-ring-outline' },
+  // Receipts and deposit refunds (payment_receipt / deposit_refunded, 0290).
+  { key: 'payments', icon: 'cash' },
 ];
 
 export function useUserNotificationChannels(userId: string | undefined) {

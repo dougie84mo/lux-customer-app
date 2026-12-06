@@ -87,6 +87,10 @@
       "support": {
         "title": "Respuestas de soporte",
         "description": "Cuando Soporte de LUX responde a una de tus solicitudes. Las respuestas también llegan siempre por correo."
+      },
+      "payments": {
+        "title": "Pagos",
+        "description": "Recibos y reembolsos de lo que pagas en la app"
       }
     },
     "push": {
@@ -132,7 +136,9 @@
       "stopped": "Desactivados: respondiste STOP a un texto. Envía START para volver a activarlos",
       "termsChanged": "Cambiaron nuestros términos de mensajes: actívalos de nuevo para continuar",
       "off": "Desactivados"
-    }
+    },
+    "categoriesLabel": "Envíame mensajes de texto sobre",
+    "turnOnFirst": "Activa los mensajes de texto arriba para elegir qué recibes"
   },
   "push": {
     "androidChannelDefault": "General"

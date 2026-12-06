@@ -101,6 +101,8 @@ export function useSetSmsConsent() {
       qc.invalidateQueries({ queryKey: ['my-sms-status'] });
       qc.invalidateQueries({ queryKey: ['my-sms-carrier-stopped'] });
       qc.invalidateQueries({ queryKey: ['my-profile'] });
+      // Opting in / out rewrites the sms_* switches on the server (0290).
+      qc.invalidateQueries({ queryKey: ['user-notification-channels'] });
     },
   });
 }

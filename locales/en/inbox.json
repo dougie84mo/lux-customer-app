@@ -87,6 +87,10 @@
       "support": {
         "title": "Support replies",
         "description": "When LUX Support answers one of your requests. Replies are always emailed too."
+      },
+      "payments": {
+        "title": "Payments",
+        "description": "Receipts and refunds for what you pay through the app"
       }
     },
     "push": {
@@ -132,7 +136,9 @@
       "stopped": "Off — you replied STOP to a text. Send START to turn texts back on",
       "termsChanged": "Our text terms changed — turn on again to continue",
       "off": "Off"
-    }
+    },
+    "categoriesLabel": "Text me about",
+    "turnOnFirst": "Turn on text messages above to choose what you get"
   },
   "push": {
     "androidChannelDefault": "Default"

@@ -23,6 +23,7 @@ import { usePushEnabled } from '@/lib/preferences';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/lib/push';
 import {
   CLIENT_NOTIFICATION_CATEGORIES,
+  SMS_MONEY_TEXTS_ENABLED,
   DEFAULT_NOTIFICATION_CHANNELS,
   UserNotificationChannels,
   useMyPushTokens,
@@ -58,6 +59,13 @@ function SettingsNotificationsScreen() {
     if (!userId) return;
     upsert.mutate({ userId, settings: { ...settings, ...partial } });
   };
+
+  // Text tab: category switches follow the consent switch in TextMessagesCard.
+  const { data: smsStatusTop } = useMySmsStatus(!!userId);
+  const smsOn = !!smsStatusTop?.sms_on && !!smsStatusTop?.is_current;
+  const textCategories = CLIENT_NOTIFICATION_CATEGORIES.filter(
+    (c) => c.key !== 'payments' || SMS_MONEY_TEXTS_ENABLED,
+  );
 
   // Device-level push switch: registers / removes this phone's token.
   const { enabled: pushEnabled, loaded: pushLoaded, setEnabled: setPushEnabled } = usePushEnabled();
@@ -202,6 +210,36 @@ function SettingsNotificationsScreen() {
         )}
 
         {tab === 'text' && <TextMessagesCard userId={userId} onFeedback={setFeedback} />}
+        {tab === 'text' && (
+          <Card style={styles.card}>
+            <Card.Content>
+              <Text
+                variant="labelMedium"
+                style={[styles.sectionLabel, { color: theme.colors.onSurfaceVariant }]}
+              >
+                {smsOn ? t('sms.categoriesLabel') : t('sms.turnOnFirst')}
+              </Text>
+              {textCategories.map((c, i) => (
+                <View key={c.key}>
+                  {i > 0 && <Divider style={styles.divider} />}
+                  <View style={styles.row}>
+                    <View style={styles.flex1}>
+                      <Text variant="bodyMedium">{t(`settings.categories.${c.key}.title`)}</Text>
+                      <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                        {t(`settings.categories.${c.key}.description`)}
+                      </Text>
+                    </View>
+                    <ToggleSwitch
+                      value={smsOn && settings[`sms_${c.key}`]}
+                      disabled={locked || !smsOn}
+                      onValueChange={(v) => patch({ [`sms_${c.key}`]: v })}
+                    />
+                  </View>
+                </View>
+              ))}
+            </Card.Content>
+          </Card>
+        )}
 
         {upsert.isError && (
           <Text variant="bodySmall" style={[styles.error, { color: theme.colors.error }]}>
