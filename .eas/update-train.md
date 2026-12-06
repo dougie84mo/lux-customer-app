@@ -95,3 +95,9 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-05 (2) — runtime 1.0.4 (since 4074442)
 
 - f19583f Settings → Notifications → Text, and the text opt-in on the booking screen: if you replied STOP to one of our texts, a red note explains texts are blocked until you send START, with a Text START button that opens Messages ready to send.
+
+## 2026-12-06 (1) — runtime 1.0.4 (since adbef50)
+
+- a33f731 My bookings: a no-show shows as "No-show" and a shop cancellation as cancelled by the shop, instead of "attended".
+- 8b9ddbb Discover: the five new business types (Nail salon, Lash & brow, Tattoo & piercing, Med spa, Other) and their service categories.
+- a677b24 Settings → Notifications: Payments category, and the same categories on App, Email and Text. The payments text switch stays hidden until the carrier approves the samples.
