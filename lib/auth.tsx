@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { queryClient } from './queryClient';
+import { clearSessionEnded, noteSignedOut } from './sessionEnded';
 
 type AuthState = {
   session: Session | null;
@@ -32,7 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Before the state change, so the sign-in screen finds the notice.
+      if (event === 'SIGNED_OUT') noteSignedOut();
+      else if (event === 'SIGNED_IN') clearSessionEnded();
       dropCacheIfAccountChanged(s?.user.id ?? null);
       setSession(s);
     });

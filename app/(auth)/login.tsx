@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Divider, HelperText, Snackbar, Text, TextInput, useTheme } from 'react-native-paper';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { supabase } from '@/lib/supabase';
 import { signInWithGoogle } from '@/lib/googleAuth';
 import { isAppleSignInAvailable, signInWithApple } from '@/lib/appleAuth';
 import { AuthForm, authSchema } from '@/lib/schemas';
 import { tMessage } from '@/lib/i18n';
+import { takeSessionEnded } from '@/lib/sessionEnded';
 import { useTranslation } from 'react-i18next';
 import { FormScreen } from '@/components/form/FormScreen';
 
@@ -24,6 +25,14 @@ export default function Login() {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  // The last session ended without the person asking (lib/sessionEnded.ts).
+  const [sessionEnded, setSessionEnded] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (takeSessionEnded()) setSessionEnded(true);
+    }, []),
+  );
 
   useEffect(() => {
     isAppleSignInAvailable().then(setAppleAvailable);
@@ -109,6 +118,18 @@ export default function Login() {
           <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
             {isSignup ? t('login.subtitleSignUp') : t('login.subtitleSignIn')}
           </Text>
+          {sessionEnded && (
+            <Text
+              variant="bodyMedium"
+              accessibilityRole="alert"
+              style={[
+                styles.notice,
+                { color: theme.colors.onSurfaceVariant, backgroundColor: theme.colors.surfaceVariant },
+              ]}
+            >
+              {t('login.sessionEnded')}
+            </Text>
+          )}
         </View>
 
         {isSignup && (
@@ -251,6 +272,12 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: 24,
+  },
+  notice: {
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 8,
+    overflow: 'hidden',
   },
   field: {
     marginBottom: 4,

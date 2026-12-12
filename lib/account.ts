@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from './supabase';
+import { expectedSignOut } from './sessionEnded';
 
 // Account deletion (App Store 5.1.1(v), Play data safety). The delete-account
 // Edge Function (owned by ../app/supabase/) erases and anonymizes the account
@@ -35,7 +36,7 @@ export function useDeleteAccount() {
     // The server already revoked the sessions; a local sign-out clears the
     // device without a network round-trip that would fail on a banned user.
     onSuccess: async () => {
-      await supabase.auth.signOut({ scope: 'local' });
+      await expectedSignOut(() => supabase.auth.signOut({ scope: 'local' }));
     },
   });
 }

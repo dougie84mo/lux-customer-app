@@ -1,10 +1,11 @@
 import 'react-native-url-polyfill/auto';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, isAuthApiError, isAuthSessionMissingError } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as aesjs from 'aes-js';
 import { Platform } from 'react-native';
+import i18n from './i18n';
 
 // expo-secure-store rejects values larger than 2048 bytes. A Supabase session
 // (access token + refresh token + user object) routinely exceeds that, so a
@@ -65,7 +66,68 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// A session can be ended on the server while this phone still holds its copy:
+// the account signed out everywhere, the password changed, the account was
+// removed. The access token keeps passing PostgREST until it expires, but an
+// Edge Function asks Auth who the caller is and answers 401. Before this
+// check the app showed the raw error ("unauthenticated") and stayed on the
+// screen as if signed in (2026-12-12).
+//
+// So: on a 401 from a function, PostgREST or storage, ask Auth whether the
+// session still exists. Gone -> clear it on this phone (lib/auth.tsx then
+// routes to sign-in, which shows a plain notice) and answer the caller with a
+// plain message. Still there -> the 401 was about something else and goes
+// through untouched. Auth's own requests are never inspected here, so the
+// check cannot call itself.
+const SESSION_CHECK_TIMEOUT_MS = 5000;
+let sessionCheck: Promise<boolean> | null = null;
+
+async function checkSessionGone(): Promise<boolean> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return false; // not signed in: a 401 is the expected answer
+    const { error } = await supabase.auth.getUser();
+    if (!error) return false;
+    const status = (error as { status?: number }).status;
+    const gone =
+      isAuthSessionMissingError(error) ||
+      (isAuthApiError(error) && (status === 401 || status === 403));
+    if (gone) await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    return gone;
+  } catch {
+    return false; // offline or unknown: leave the session alone
+  }
+}
+
+/** One check at a time, however many requests fail together. */
+function sessionIsGone(): Promise<boolean> {
+  if (!sessionCheck) {
+    const check = Promise.race([
+      checkSessionGone(),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), SESSION_CHECK_TIMEOUT_MS)),
+    ]).finally(() => {
+      sessionCheck = null;
+    });
+    sessionCheck = check;
+  }
+  return sessionCheck;
+}
+
+const sessionWatchingFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  if (res.status !== 401) return res;
+  const url = typeof input === 'string' ? input : String((input as { url?: string }).url ?? input);
+  if (!/\/(functions|rest|storage)\/v1\//.test(url)) return res;
+  if (!(await sessionIsGone())) return res;
+  const message = i18n.t('auth:login.sessionEnded');
+  return new Response(JSON.stringify({ error: message, message, code: 'session_ended' }), {
+    status: 401,
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: sessionWatchingFetch },
   auth: {
     storage,
     autoRefreshToken: true,

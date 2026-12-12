@@ -6,6 +6,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import { useAuth } from './auth';
 import { supabase } from './supabase';
+import { expectedSignOut } from './sessionEnded';
 import { getPushEnabled } from './preferences';
 import i18n from './i18n';
 import { walkInNotificationTarget } from './walkInLogic';
@@ -65,7 +66,9 @@ export async function releasePushToken(): Promise<void> {
 /** Sign out of this phone: release its push token first, then end the session. */
 export async function signOutOfDevice(): Promise<void> {
   await releasePushToken();
-  await supabase.auth.signOut();
+  // scope 'local' = this phone only. The default ('global') ended the session
+  // on every phone the account was signed in on (2026-12-12).
+  await expectedSignOut(() => supabase.auth.signOut({ scope: 'local' }));
 }
 
 /**
