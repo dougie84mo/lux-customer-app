@@ -131,6 +131,9 @@
       "checkedIn": "Checked in — see you soon!",
       "checkInFailed": "Could not check in",
       "cancelled": "Booking cancelled",
+      "cancelRequested": "Your cancel request was sent to {{business}}. They'll confirm with you.",
+      "cancelAlreadyRequested": "You already asked {{business}} to cancel this booking. They'll confirm with you.",
+      "theBusiness": "the business",
       "cancelFailed": "Could not cancel",
       "rescheduled": "Booking rescheduled",
       "rescheduleFailed": "Could not reschedule"

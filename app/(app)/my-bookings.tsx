@@ -124,8 +124,17 @@ function MyBookingsScreen() {
 
   const onCancel = async (id: string) => {
     try {
-      await cancel.mutateAsync(id);
-      setFeedback(t('myBookings.feedback.cancelled'));
+      const res = await cancel.mutateAsync(id);
+      // Inside the shop's cancellation window nothing is cancelled: the shop
+      // is told the client wants to cancel, and decides.
+      const business = res.business_name ?? t('myBookings.feedback.theBusiness');
+      setFeedback(
+        res.result === 'requested'
+          ? t('myBookings.feedback.cancelRequested', { business })
+          : res.result === 'already_requested'
+            ? t('myBookings.feedback.cancelAlreadyRequested', { business })
+            : t('myBookings.feedback.cancelled'),
+      );
     } catch (err: any) {
       setFeedback(err?.message ?? t('myBookings.feedback.cancelFailed'));
     }

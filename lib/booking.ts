@@ -308,14 +308,32 @@ export function useClientCheckIn() {
   });
 }
 
+/** What "Cancel booking" did (client_cancel_booking, 0298).
+ *  - cancelled: the booking is cancelled.
+ *  - requested: it is inside the shop's cancellation window, so nothing was
+ *    cancelled; the shop was told the client wants to cancel and decides.
+ *  - already_requested: that request was sent before; the shop is not told twice. */
+export type CancelBookingResult = {
+  result: 'cancelled' | 'requested' | 'already_requested';
+  business_name: string | null;
+};
+
 export function useCancelBookingRequest() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (requestId: string) => {
-      const { error } = await supabase.rpc('cancel_booking_request', {
+    mutationFn: async (requestId: string): Promise<CancelBookingResult> => {
+      const { data, error } = await supabase.rpc('client_cancel_booking', {
         p_request_id: requestId,
       });
       if (error) throw error;
+      const row = (data ?? {}) as Partial<CancelBookingResult>;
+      return {
+        result:
+          row.result === 'requested' || row.result === 'already_requested'
+            ? row.result
+            : 'cancelled',
+        business_name: typeof row.business_name === 'string' ? row.business_name : null,
+      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-booking-requests'] });

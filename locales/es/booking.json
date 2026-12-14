@@ -131,6 +131,9 @@
       "checkedIn": "Registrado, ¡nos vemos pronto!",
       "checkInFailed": "No se pudo registrar tu llegada",
       "cancelled": "Cita cancelada",
+      "cancelRequested": "Tu solicitud de cancelación se envió a {{business}}. Te lo confirmarán.",
+      "cancelAlreadyRequested": "Ya le pediste a {{business}} cancelar esta cita. Te lo confirmarán.",
+      "theBusiness": "el negocio",
       "cancelFailed": "No se pudo cancelar",
       "rescheduled": "Cita reprogramada",
       "rescheduleFailed": "No se pudo reprogramar"
