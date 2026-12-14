@@ -58,8 +58,18 @@ function usePayContext(requestId: string | undefined) {
         .eq('id', requestId!)
         .maybeSingle();
       if (brErr) throw brErr;
-      if (!br) throw new Error('payments:errors.bookingNotFound');
-      const row = br as { appointment_id: string | null; business_id: string; service_id: string | null };
+      let row = br as { appointment_id: string | null; business_id: string; service_id: string | null } | null;
+      if (!row) {
+        // No request with this id: a visit the shop booked for this client is
+        // listed under its appointment id (my_staff_appointments, 0299).
+        const { data: mine, error: mineErr } = await supabase.rpc('my_staff_appointments');
+        if (mineErr) throw mineErr;
+        const appt = ((mine ?? []) as { id: string; business_id: string; service_id: string | null }[]).find(
+          (a) => a.id === requestId,
+        );
+        if (appt) row = { appointment_id: appt.id, business_id: appt.business_id, service_id: appt.service_id };
+      }
+      if (!row) throw new Error('payments:errors.bookingNotFound');
 
       let serviceName: string | null = null;
       let priceCents: number | null = null;

@@ -59,13 +59,18 @@ export function ReviewSheet({
     }
     setError(null);
     try {
-      const { data, error: aerr } = await supabase
-        .from('booking_requests')
-        .select('appointment_id')
-        .eq('id', booking.id)
-        .maybeSingle();
-      if (aerr) throw aerr;
-      const appointmentId = (data as { appointment_id: string | null } | null)?.appointment_id;
+      // A visit the shop booked carries its appointment id (0299); a booking
+      // the client made is looked up through its request.
+      let appointmentId: string | null | undefined = booking.appointment_id;
+      if (!appointmentId) {
+        const { data, error: aerr } = await supabase
+          .from('booking_requests')
+          .select('appointment_id')
+          .eq('id', booking.id)
+          .maybeSingle();
+        if (aerr) throw aerr;
+        appointmentId = (data as { appointment_id: string | null } | null)?.appointment_id;
+      }
       if (!appointmentId) {
         setError(t('review.errors.notYet'));
         return;

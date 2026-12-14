@@ -146,9 +146,14 @@ read keyed off `auth.uid()`:
   time-off, horizon, per-member interval/buffer.
 - **Manage:** `my_booking_requests` (+ `my_booking_outcomes`, `0287`: the
   appointment's real status and tags, folded in by `applyBookingOutcome` so a
-  no-show or a shop cancellation stops reading as Completed), `cancel_booking_request`,
+  no-show or a shop cancellation stops reading as Completed), `client_cancel_booking`
+  (`0298`: cancels outside the shop's window, sends a cancel request inside it),
   `reschedule_booking_request`, `client_check_in` — cancellation-window rules
-  are enforced server-side.
+  are enforced server-side. Visits the SHOP booked for the client (walk-in,
+  scheduled by staff) come from `my_staff_appointments` (`0299`) and are merged
+  into the same list by `useMyBookingRequests`; their `id` is the appointment
+  id (`appointment_id` is set), and the same three RPCs, the pay screen and the
+  review sheet accept it.
 - **Pay:** `create-payment-intent` / `create-deposit-intent` Edge Functions →
   Payment Sheet → webhook-confirmed `paid`; receipts and deposit-applied views
   are RPCs/realtime. Deposit-at-booking and no-show fees are **not built** —

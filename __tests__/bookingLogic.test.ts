@@ -7,6 +7,7 @@ import {
   isPayable,
   isPaymentDue,
   paymentBalanceCents,
+  staffAppointmentAsBooking,
   startOfDayMs,
   type BookingLike,
   type DepositTiming,
@@ -135,6 +136,63 @@ describe('applyBookingOutcome', () => {
       tags: ['no_show'],
     });
     expect(out.no_show).toBe(false);
+  });
+});
+
+// Visits the shop put on the calendar (my_staff_appointments, 0299).
+describe('staffAppointmentAsBooking', () => {
+  // Today at a fixed local time, so "upcoming" is about the stage, not the day.
+  const todayAt = (h: number) => {
+    const d = new Date(2026, 5, 30, h, 0, 0, 0);
+    return d.toISOString();
+  };
+  const NOW = new Date(2026, 5, 30, 18, 0, 0, 0).getTime();
+  const visit = (over: Partial<BookingLike> = {}) =>
+    baseBooking({ confirmed_start: todayAt(10), requested_start: todayAt(10), ...over });
+
+  it('reads a no-show as a no-show', () => {
+    const out = staffAppointmentAsBooking(visit({ status: 'CANCELLED' }), {
+      appointment_status: 'CANCELLED',
+      tags: ['walk_in', 'no_show'],
+    });
+    expect(out).toMatchObject({ status: 'CANCELLED', no_show: true });
+    expect(out.stage).toBeUndefined();
+    expect(isBookingUpcoming(out, NOW)).toBe(false);
+    expect(isPayable(out)).toBe(false);
+  });
+
+  it('reads a plain cancellation as cancelled, not a no-show', () => {
+    const out = staffAppointmentAsBooking(visit({ status: 'CANCELLED' }), {
+      appointment_status: 'CANCELLED',
+      tags: [],
+    });
+    expect(out).toMatchObject({ status: 'CANCELLED', no_show: false });
+  });
+
+  it('keeps a visit that has not started upcoming, with no stage', () => {
+    const out = staffAppointmentAsBooking(visit(), { appointment_status: 'CONFIRMED', tags: [] });
+    expect(out.stage).toBeUndefined();
+    expect(out.no_show).toBe(false);
+    expect(isBookingUpcoming(out, NOW)).toBe(true);
+  });
+
+  it('marks a visit under way', () => {
+    const out = staffAppointmentAsBooking(visit(), {
+      appointment_status: 'IN_PROGRESS',
+      tags: ['walk_in'],
+    });
+    expect(out.stage).toBe('in_progress');
+    expect(isBookingUpcoming(out, NOW)).toBe(true);
+  });
+
+  it('moves a visit finished today to history, still payable', () => {
+    const out = staffAppointmentAsBooking(visit(), {
+      appointment_status: 'COMPLETED',
+      tags: ['walk_in'],
+    });
+    expect(out.stage).toBe('completed');
+    expect(isBookingUpcoming(out, NOW)).toBe(false);
+    expect(isPayable(out)).toBe(true);
   });
 });
 

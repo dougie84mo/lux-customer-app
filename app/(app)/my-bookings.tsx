@@ -241,11 +241,14 @@ function MyBookingsScreen() {
     // "Completed" mid-day. canCheckIn keeps its exact-time window below.
     const isPastDay = isBefore(parseISO(when), startOfDay(new Date()));
     const live = item.status === 'PENDING' || item.status === 'CONFIRMED';
-    // Only a still-live booking on today-or-later can be rescheduled or cancelled.
-    const manageable = live && !isPastDay;
+    // Only a still-live booking on today-or-later can be rescheduled or cancelled,
+    // and not one that has already started or finished (known for visits the
+    // shop booked, 0299: a walk-in is often over the same day).
+    const manageable = live && !isPastDay && !item.stage;
     // A confirmed booking on a past day actually happened — it can't be
-    // rescheduled/cancelled, only reviewed or re-booked.
-    const attended = item.status === 'CONFIRMED' && isPastDay;
+    // rescheduled/cancelled, only reviewed or re-booked. So did one the shop
+    // has marked completed.
+    const attended = item.status === 'CONFIRMED' && (isPastDay || item.stage === 'completed');
     // Reviewable: an attended booking with a barber. submit_review enforces
     // COMPLETED server-side.
     const reviewable = attended && !!item.employee_id;
@@ -257,6 +260,7 @@ function MyBookingsScreen() {
       : whenMs + (item.duration ?? 0) * 60_000;
     const canCheckIn =
       item.status === 'CONFIRMED' &&
+      !item.stage &&
       !item.checked_in_at &&
       whenMs <= Date.now() + 12 * 3_600_000 &&
       Date.now() <= endMs;

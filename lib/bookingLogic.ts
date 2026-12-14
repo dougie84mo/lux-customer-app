@@ -60,8 +60,13 @@ export function depositAppliesAtBooking(policy: DepositPolicyLike | null | undef
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED';
 
+/** How far a visit has got, when the list knows (visits the shop booked, 0299). */
+export type VisitStage = 'in_progress' | 'completed';
+
 export type BookingLike = {
   status: BookingStatus;
+  /** Set once the visit has started or finished; absent = not known / not yet. */
+  stage?: VisitStage;
   paid: boolean;
   employee_id: string | null;
   service_id: string | null;
@@ -108,9 +113,38 @@ export function applyBookingOutcome<T extends { status: string }>(
   return { ...booking, status: 'CANCELLED', no_show: outcome.tags.includes('no_show') };
 }
 
+/**
+ * A visit the SHOP put on the calendar (my_staff_appointments, 0299), read as
+ * a booking. The server already says CONFIRMED (on the calendar, whatever
+ * stage it is at) or CANCELLED; this adds which kind of cancelled, so a
+ * no-show reads "No-show" exactly as it does on a booking the client made,
+ * and the stage, so a walk-in that is already under way or finished stops
+ * offering Reschedule, Cancel and "I'm here".
+ */
+export function staffAppointmentAsBooking<T extends { status: string }>(
+  row: T,
+  outcome: BookingOutcome,
+): T & { no_show: boolean; stage?: VisitStage } {
+  const stage: VisitStage | undefined =
+    row.status !== 'CONFIRMED'
+      ? undefined
+      : outcome.appointment_status === 'COMPLETED'
+        ? 'completed'
+        : outcome.appointment_status === 'IN_PROGRESS'
+          ? 'in_progress'
+          : undefined;
+  return {
+    ...row,
+    no_show: row.status === 'CANCELLED' && outcome.tags.includes('no_show'),
+    ...(stage ? { stage } : {}),
+  };
+}
+
 // "Upcoming" while still live (requested/confirmed) and on today-or-later.
+// A visit known to be finished is history, even earlier the same day.
 export function isBookingUpcoming(b: BookingLike, now: number): boolean {
   if (b.status !== 'PENDING' && b.status !== 'CONFIRMED') return false;
+  if (b.stage === 'completed') return false;
   return bookingStartMs(b) >= startOfDayMs(now);
 }
 

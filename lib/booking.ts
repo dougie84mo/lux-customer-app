@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { PHOTO_CONSENT_VERSION } from './photoConsent';
-import { applyBookingOutcome, type BookingOutcome } from './bookingLogic';
+import {
+  applyBookingOutcome,
+  staffAppointmentAsBooking,
+  type BookingOutcome,
+  type VisitStage,
+} from './bookingLogic';
 import type { DepositTiming, DepositType } from './bookingLogic';
 
 // Pure deposit math lives in ./bookingLogic (unit-tested); re-export so existing
@@ -75,6 +80,13 @@ export type MyBookingRequest = {
   /** The client did not turn up (appointment tagged `no_show`, 0286). Set by
    *  useMyBookingRequests; the booking's status reads CANCELLED alongside it. */
   no_show?: boolean;
+  /** Set only on a visit the SHOP put on the calendar (walk-in, scheduled by
+   *  staff, repeating): there is no booking request behind it, so `id` is the
+   *  appointment's own id and equals this. Cancel, reschedule and "I'm here"
+   *  take that id as they take a request id (0299). */
+  appointment_id?: string;
+  /** Known only for those visits: already started, or finished. */
+  stage?: VisitStage;
   id: string;
   business_id: string;
   business_name: string;
@@ -98,6 +110,15 @@ export type MyBookingRequest = {
   // True when a full payment (succeeded sale) exists for the appointment
   // (migration 0068). Deposits don't count — the balance is still payable.
   paid: boolean;
+};
+
+// One row of my_staff_appointments() (0299): a booking-shaped appointment plus
+// what became of it.
+type StaffMadeAppointmentRow = MyBookingRequest & {
+  appointment_id: string;
+  appointment_status: string;
+  tags: string[] | null;
+  reschedule_count: number;
 };
 
 // Staff-side view of a request (members can read booking_requests directly).
@@ -199,10 +220,12 @@ export function useMyBookingRequests() {
     queryKey: ['my-booking-requests'],
     queryFn: async (): Promise<MyBookingRequest[]> => {
       // The outcome lookup (0287) rides along: if it fails the list still
-      // loads, just without no-show / shop-cancelled corrections.
-      const [{ data, error }, outcomes] = await Promise.all([
+      // loads, just without no-show / shop-cancelled corrections. So do the
+      // visits the shop booked for this client (0299).
+      const [{ data, error }, outcomes, staffMade] = await Promise.all([
         supabase.rpc('my_booking_requests'),
         supabase.rpc('my_booking_outcomes'),
+        supabase.rpc('my_staff_appointments'),
       ]);
       if (error) throw error;
       const byRequest = new Map<string, BookingOutcome>(
@@ -211,8 +234,21 @@ export function useMyBookingRequests() {
           { appointment_status: o.appointment_status, tags: o.tags ?? [] },
         ]),
       );
-      return ((data ?? []) as MyBookingRequest[]).map((b) =>
+      const own = ((data ?? []) as MyBookingRequest[]).map((b) =>
         applyBookingOutcome(b, byRequest.get(b.id)),
+      );
+      // The server never returns an appointment that has a booking request,
+      // so the two lists cannot overlap.
+      const fromShop = ((staffMade.data ?? []) as StaffMadeAppointmentRow[]).map(
+        ({ appointment_status, tags, reschedule_count: _moves, ...b }) =>
+          staffAppointmentAsBooking(b, { appointment_status, tags: tags ?? [] }),
+      );
+      if (fromShop.length === 0) return own;
+      // Same order my_booking_requests() returns: latest time first.
+      return [...own, ...fromShop].sort(
+        (a, b) =>
+          new Date(b.confirmed_start ?? b.requested_start).getTime() -
+          new Date(a.confirmed_start ?? a.requested_start).getTime(),
       );
     },
   });
