@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SmsStartNotice } from '@/components/SmsStartNotice';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -72,7 +72,7 @@ function hasPolicy(p: BookingPolicy): boolean {
 // forward jumps are gated on the in-between steps being complete.
 const STEPS = ['service', 'provider', 'time', 'confirm'] as const;
 
-function BookScreen() {
+function BookScreen({ onBooked }: { onBooked: () => void }) {
   const theme = useTheme();
   const { t, i18n } = useTranslation(['booking', 'common', 'inbox', 'photos']);
   // Consent wording is versioned and carrier-reviewed, so it stays English;
@@ -269,6 +269,8 @@ function BookScreen() {
       } else {
         router.replace('/(app)/my-bookings');
       }
+      // The request is in: the next visit to this shop starts a new form.
+      onBooked();
     } catch (err: any) {
       // 0120's trigger says "Add a seat to start taking bookings." — copy for the
       // salon owner, never for their client. Only that one rejection is
@@ -919,4 +921,22 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
 });
 
-export default withScreenErrorBoundary(BookScreen);
+// This route is a hidden tab, so it stays mounted after it is left and its
+// form state outlives the visit. After a booking was sent, the next visit to
+// the same shop opened with that booking's service, provider, time and notes
+// still filled in (R2 hand test, 2026-12-14); another shop inherited them too.
+//
+// The form is one instance per (shop, preselected service, round):
+//   * a booking that was sent bumps the round, so the form starts empty;
+//   * another shop, or arriving with another service preselected (a service
+//     tapped on the shop page, "Book again"), starts a new form;
+//   * backing out of an unfinished booking and returning the same way keeps
+//     what was picked and typed.
+function BookRoute() {
+  const { businessId, serviceId } = useLocalSearchParams<{ businessId: string; serviceId?: string }>();
+  const [round, setRound] = useState(0);
+  const onBooked = useCallback(() => setRound((r) => r + 1), []);
+  return <BookScreen key={`${businessId}|${serviceId ?? ''}|${round}`} onBooked={onBooked} />;
+}
+
+export default withScreenErrorBoundary(BookRoute);

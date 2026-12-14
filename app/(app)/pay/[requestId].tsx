@@ -410,4 +410,12 @@ const styles = StyleSheet.create({
   payBtn: { marginTop: 20 },
 });
 
-export default withScreenErrorBoundary(PayScreen);
+// A hidden tab stays mounted, so without the key the paid state and the tip
+// picked for one visit would still be showing when the next visit's payment
+// opens. One instance per booking request.
+function PayRoute() {
+  const { requestId } = useLocalSearchParams<{ requestId: string }>();
+  return <PayScreen key={requestId} />;
+}
+
+export default withScreenErrorBoundary(PayRoute);

@@ -233,4 +233,12 @@ const styles = StyleSheet.create({
   secondaryBtn: { marginTop: 8 },
 });
 
-export default withScreenErrorBoundary(DepositScreen);
+// A hidden tab stays mounted, so without the key the "Deposit paid" state of
+// one booking would still be showing when the next booking's deposit opens.
+// One instance per booking request.
+function DepositRoute() {
+  const { requestId } = useLocalSearchParams<{ requestId: string }>();
+  return <DepositScreen key={requestId} />;
+}
+
+export default withScreenErrorBoundary(DepositRoute);
