@@ -155,7 +155,7 @@ describe('staffAppointmentAsBooking', () => {
       appointment_status: 'CANCELLED',
       tags: ['walk_in', 'no_show'],
     });
-    expect(out).toMatchObject({ status: 'CANCELLED', no_show: true });
+    expect(out).toMatchObject({ status: 'CANCELLED', no_show: true, walk_in: true });
     expect(out.stage).toBeUndefined();
     expect(isBookingUpcoming(out, NOW)).toBe(false);
     expect(isPayable(out)).toBe(false);
@@ -173,6 +173,7 @@ describe('staffAppointmentAsBooking', () => {
     const out = staffAppointmentAsBooking(visit(), { appointment_status: 'CONFIRMED', tags: [] });
     expect(out.stage).toBeUndefined();
     expect(out.no_show).toBe(false);
+    expect(out.walk_in).toBeUndefined();
     expect(isBookingUpcoming(out, NOW)).toBe(true);
   });
 

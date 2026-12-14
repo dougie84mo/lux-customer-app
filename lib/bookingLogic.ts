@@ -124,7 +124,7 @@ export function applyBookingOutcome<T extends { status: string }>(
 export function staffAppointmentAsBooking<T extends { status: string }>(
   row: T,
   outcome: BookingOutcome,
-): T & { no_show: boolean; stage?: VisitStage } {
+): T & { no_show: boolean; stage?: VisitStage; walk_in?: boolean } {
   const stage: VisitStage | undefined =
     row.status !== 'CONFIRMED'
       ? undefined
@@ -137,6 +137,7 @@ export function staffAppointmentAsBooking<T extends { status: string }>(
     ...row,
     no_show: row.status === 'CANCELLED' && outcome.tags.includes('no_show'),
     ...(stage ? { stage } : {}),
+    ...(outcome.tags.includes('walk_in') ? { walk_in: true } : {}),
   };
 }
 

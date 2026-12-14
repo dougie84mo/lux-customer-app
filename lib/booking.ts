@@ -87,6 +87,8 @@ export type MyBookingRequest = {
   appointment_id?: string;
   /** Known only for those visits: already started, or finished. */
   stage?: VisitStage;
+  /** Those visits only: it was a walk-in (the card keeps its Walk-in label). */
+  walk_in?: boolean;
   id: string;
   business_id: string;
   business_name: string;

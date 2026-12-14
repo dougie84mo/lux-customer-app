@@ -87,6 +87,9 @@ function MyBookingsScreen() {
 
   const { upcomingCount, list } = useMemo(() => {
     const now = Date.now();
+    // A walk-in the shop accepted has an appointment, and that appointment is
+    // in the bookings list with its real outcome (0299): show the visit once.
+    const listedVisits = new Set((data ?? []).map((b) => b.appointment_id).filter(Boolean));
     const all: Row[] = [
       ...(data ?? []).map(
         (b): Row => ({
@@ -97,7 +100,9 @@ function MyBookingsScreen() {
           booking: b,
         }),
       ),
-      ...(walkIns ?? []).map(
+      ...(walkIns ?? [])
+        .filter((w) => !w.appointment_id || !listedVisits.has(w.appointment_id))
+        .map(
         (w): Row => ({
           kind: 'walkIn',
           key: `walk-in:${w.id}`,
@@ -313,6 +318,11 @@ function MyBookingsScreen() {
             >
               {item.business_name} ›
             </Text>
+            {item.walk_in ? (
+              <Chip compact icon="walk" textStyle={styles.walkInChipText}>
+                {t('myBookings.walkIn.label')}
+              </Chip>
+            ) : null}
             <Chip
               compact
               textStyle={{ color: display.color, fontSize: 12 }}
