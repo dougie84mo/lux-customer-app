@@ -30,7 +30,7 @@ import {
   useMyBookingRequests,
   useRescheduleBookingRequest,
 } from '@/lib/booking';
-import { isBookingUpcoming } from '@/lib/bookingLogic';
+import { isAppointmentDayReached, isBookingUpcoming } from '@/lib/bookingLogic';
 import { useMyWalkInRequests, type MyWalkInRequest, type WalkInStatus } from '@/lib/walkIn';
 import { isWalkInUpcoming, walkInWhenMs } from '@/lib/walkInLogic';
 import { useFormat } from '@/lib/format';
@@ -257,9 +257,9 @@ function MyBookingsScreen() {
     // Reviewable: an attended booking with a barber. submit_review enforces
     // COMPLETED server-side.
     const reviewable = attended && !!item.employee_id;
-    // Offer self-check-in for a confirmed booking from 12 hours before it
-    // until its time is over. After that only the barber can start it
-    // (client_check_in refuses too, 0263).
+    // Offer self-check-in for a confirmed booking from 12 hours before it,
+    // but not before its own day (0301), until its time is over. After that
+    // only the barber can start it (client_check_in refuses too, 0263).
     const endMs = item.confirmed_end
       ? new Date(item.confirmed_end).getTime()
       : whenMs + (item.duration ?? 0) * 60_000;
@@ -268,6 +268,7 @@ function MyBookingsScreen() {
       !item.stage &&
       !item.checked_in_at &&
       whenMs <= Date.now() + 12 * 3_600_000 &&
+      isAppointmentDayReached(whenMs, Date.now()) &&
       Date.now() <= endMs;
     // Paid: a full payment exists for this booking's appointment (from the RPC,
     // single source of truth — migration 0068).

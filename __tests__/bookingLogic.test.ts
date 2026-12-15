@@ -3,6 +3,7 @@ import {
   bookingStartMs,
   depositAmountCents,
   depositAppliesAtBooking,
+  isAppointmentDayReached,
   isBookingUpcoming,
   isPayable,
   isPaymentDue,
@@ -71,6 +72,25 @@ describe('depositAppliesAtBooking', () => {
       false,
     );
     expect(depositAppliesAtBooking(null)).toBe(false);
+  });
+});
+
+describe('isAppointmentDayReached', () => {
+  // A 9:30 AM appointment on Dec 15, phone time.
+  const start = new Date(2026, 11, 15, 9, 30).getTime();
+
+  it('is false the evening before, even inside the 12-hour window', () => {
+    expect(isAppointmentDayReached(start, new Date(2026, 11, 14, 22, 0).getTime())).toBe(false);
+    expect(isAppointmentDayReached(start, new Date(2026, 11, 14, 23, 59, 59).getTime())).toBe(false);
+  });
+
+  it('is true from midnight of the appointment day', () => {
+    expect(isAppointmentDayReached(start, new Date(2026, 11, 15, 0, 0).getTime())).toBe(true);
+    expect(isAppointmentDayReached(start, new Date(2026, 11, 15, 9, 0).getTime())).toBe(true);
+  });
+
+  it('stays true after the day', () => {
+    expect(isAppointmentDayReached(start, new Date(2026, 11, 16, 8, 0).getTime())).toBe(true);
   });
 });
 

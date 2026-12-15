@@ -88,6 +88,13 @@ export function startOfDayMs(now: number): number {
   return d.getTime();
 }
 
+// "I'm here" is not offered before the appointment's own calendar day: an
+// arrival belongs to that day. Phone time here; client_check_in refuses by the
+// shop's day (0301), so the server is the rule and this only hides the button.
+export function isAppointmentDayReached(startMs: number, now: number): boolean {
+  return startOfDayMs(startMs) <= now;
+}
+
 /** What became of the appointment behind a booking (my_booking_outcomes, 0287). */
 export type BookingOutcome = {
   appointment_status: string;
