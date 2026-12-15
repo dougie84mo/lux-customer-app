@@ -109,3 +109,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - 2dfc7dc Booking: after a booking is sent, the next booking at the same shop starts with an empty form (it kept the last service, provider, time and notes). An unfinished booking is kept when you back out and return. The deposit and pay screens no longer carry "paid" or the tip into the next booking.
 - a3467e7 My bookings: visits the shop booked for you (walk-ins, appointments staff scheduled, repeating visits) now appear, with the same wording: Confirmed, Cancelled, No-show, Completed. Reschedule, Cancel booking, I'm here, Pay now, Leave a review and Book again work on them; a visit that has started or finished no longer offers Reschedule, Cancel booking or I'm here. Needs migration 0299 (applied).
 - b2a28db My bookings: a walk-in the shop accepted shows once, as a booking card with a "Walk-in" label and its real outcome (No-show, Completed), instead of a walk-in card that only said "You're in". A walk-in still waiting for an answer keeps its own card.
+
+## 2026-12-14 (2) — runtime 1.0.4 (since 8029198)
+
+- bf528b6 My bookings: "I'm here" is not offered before the appointment's own day (it showed from 12 hours before, so a morning booking could be checked in to the evening before). The server refuses too: "You can check in on the day of your appointment." Migration 0301 (applied).
