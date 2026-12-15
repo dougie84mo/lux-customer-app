@@ -101,3 +101,11 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - a33f731 My bookings: a no-show shows as "No-show" and a shop cancellation as cancelled by the shop, instead of "attended".
 - 8b9ddbb Discover: the five new business types (Nail salon, Lash & brow, Tattoo & piercing, Med spa, Other) and their service categories.
 - a677b24 Settings → Notifications: Payments category, and the same categories on App, Email and Text. The payments text switch stays hidden until the carrier approves the samples.
+
+## 2026-12-14 — runtime 1.0.4 (since d5a897a)
+
+- ea516bc Account → Sign out ends the session on this phone only; other phones signed in to the same account stay signed in. A phone whose session was ended elsewhere goes to the sign-in screen with "You were signed out. Sign in again to continue." instead of a raw "unauthenticated" error. New en/es strings. (R1)
+- 43e8254 My bookings: "Cancel booking" inside the shop's cancellation window no longer just says to contact the business. Nothing is cancelled; the shop is told, and the message reads "Your cancel request was sent to <shop>. They'll confirm with you." A second tap reads "You already asked <shop> to cancel this booking. They'll confirm with you." Outside the window it cancels as before. New en/es strings. Needs migration 0298 (applied). (R2.5)
+- 2dfc7dc Booking: after a booking is sent, the next booking at the same shop starts with an empty form (it kept the last service, provider, time and notes). An unfinished booking is kept when you back out and return. The deposit and pay screens no longer carry "paid" or the tip into the next booking.
+- a3467e7 My bookings: visits the shop booked for you (walk-ins, appointments staff scheduled, repeating visits) now appear, with the same wording: Confirmed, Cancelled, No-show, Completed. Reschedule, Cancel booking, I'm here, Pay now, Leave a review and Book again work on them; a visit that has started or finished no longer offers Reschedule, Cancel booking or I'm here. Needs migration 0299 (applied).
+- b2a28db My bookings: a walk-in the shop accepted shows once, as a booking card with a "Walk-in" label and its real outcome (No-show, Completed), instead of a walk-in card that only said "You're in". A walk-in still waiting for an answer keeps its own card.
