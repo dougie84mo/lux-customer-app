@@ -99,7 +99,7 @@ function MyBookingsScreen() {
     // A walk-in the shop accepted has an appointment, and that appointment is
     // in the bookings list with its real outcome (0299): show the visit once.
     const listedVisits = new Set((data ?? []).map((b) => b.appointment_id).filter(Boolean));
-    const all: Row[] = sortBookingRows<Row>([
+    const all: Row[] = [
       ...(data ?? []).map(
         (b): Row => ({
           kind: 'booking',
@@ -122,11 +122,18 @@ function MyBookingsScreen() {
           walkIn: w,
         }),
       ),
-      // Upcoming soonest first, then past newest first.
-    ]);
-    const up = all.filter((r) => r.upcoming);
-    const filtered = segment === 'upcoming' ? up : segment === 'past' ? all.filter((r) => !r.upcoming) : all;
-    return { upcomingCount: all.filter((r) => r.live).length, list: filtered };
+    ];
+    const shown =
+      segment === 'upcoming'
+        ? all.filter((r) => r.upcoming)
+        : segment === 'past'
+          ? all.filter((r) => !r.upcoming)
+          : all;
+    // Upcoming soonest first; Past and All latest first.
+    return {
+      upcomingCount: all.filter((r) => r.live).length,
+      list: sortBookingRows(shown, segment),
+    };
   }, [data, walkIns, segment]);
 
   const onCheckIn = async (id: string) => {

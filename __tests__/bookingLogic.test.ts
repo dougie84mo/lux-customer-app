@@ -504,27 +504,29 @@ describe('bookingErrorMessage', () => {
 });
 
 describe('sortBookingRows', () => {
-  const row = (key: string, at: number, upcoming: boolean) => ({ key, at, upcoming });
+  const row = (key: string, at: number) => ({ key, at });
+  const keys = (rows: { key: string }[]) => rows.map((r) => r.key);
 
-  it('lists upcoming visits soonest first', () => {
-    const rows = [row('fri', 300, true), row('thu', 200, true), row('wed', 100, true)];
-    expect(sortBookingRows(rows).map((r) => r.key)).toEqual(['wed', 'thu', 'fri']);
+  it('lists the Upcoming tab soonest first', () => {
+    const rows = [row('fri', 300), row('wed', 100), row('thu', 200)];
+    expect(keys(sortBookingRows(rows, 'upcoming'))).toEqual(['wed', 'thu', 'fri']);
   });
 
-  it('lists past visits newest first', () => {
-    const rows = [row('old', 10, false), row('recent', 90, false), row('mid', 50, false)];
-    expect(sortBookingRows(rows).map((r) => r.key)).toEqual(['recent', 'mid', 'old']);
+  it('lists the Past tab newest first', () => {
+    const rows = [row('old', 10), row('recent', 90), row('mid', 50)];
+    expect(keys(sortBookingRows(rows, 'past'))).toEqual(['recent', 'mid', 'old']);
   });
 
-  it('puts every upcoming visit before every past one', () => {
-    const rows = [row('past', 90, false), row('later', 300, true), row('older', 10, false), row('next', 100, true)];
-    expect(sortBookingRows(rows).map((r) => r.key)).toEqual(['next', 'later', 'past', 'older']);
+  it('lists the All tab as one list, latest date first', () => {
+    // A visit still to come and visits that are over, mixed: date order only.
+    const rows = [row('lastWeek', 50), row('nextFri', 300), row('lastMonth', 10), row('tomorrow', 100)];
+    expect(keys(sortBookingRows(rows, 'all'))).toEqual(['nextFri', 'tomorrow', 'lastWeek', 'lastMonth']);
   });
 
   it('does not change the array it was given', () => {
-    const rows = [row('b', 200, true), row('a', 100, true)];
-    sortBookingRows(rows);
-    expect(rows.map((r) => r.key)).toEqual(['b', 'a']);
+    const rows = [row('b', 200), row('a', 100)];
+    sortBookingRows(rows, 'upcoming');
+    expect(keys(rows)).toEqual(['b', 'a']);
   });
 });
 

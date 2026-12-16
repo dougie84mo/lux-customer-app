@@ -148,15 +148,15 @@ export function staffAppointmentAsBooking<T extends { status: string }>(
   };
 }
 
-// Order of the My bookings list. What is still ahead comes first, soonest
-// first, so the next visit is at the top; what is over follows, newest first.
-// (The list used to be newest-time-first throughout, which put the furthest
-// upcoming visit on top.)
-export function sortBookingRows<T extends { at: number; upcoming: boolean }>(rows: T[]): T[] {
-  return [...rows].sort((a, b) => {
-    if (a.upcoming !== b.upcoming) return a.upcoming ? -1 : 1;
-    return a.upcoming ? a.at - b.at : b.at - a.at;
-  });
+// Order of the My bookings list, by tab (Doug, 2026-12-16):
+//   Upcoming  soonest first, so the next visit is at the top
+//   Past      newest first
+//   All       one list, latest date first
+// So only Upcoming runs forwards in time.
+export type BookingListTab = 'upcoming' | 'past' | 'all';
+
+export function sortBookingRows<T extends { at: number }>(rows: T[], tab: BookingListTab): T[] {
+  return [...rows].sort((a, b) => (tab === 'upcoming' ? a.at - b.at : b.at - a.at));
 }
 
 // "Upcoming" while still live (requested/confirmed) and on today-or-later.
