@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SmsStartNotice } from '@/components/SmsStartNotice';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
@@ -161,6 +161,26 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   const locations = info?.locations ?? [];
   const effectiveLocationId = locationId ?? (locations.length === 1 ? locations[0].id : null);
   const selectedLocation = locations.find((l) => l.id === effectiveLocationId);
+
+  // Arriving with the service already chosen ("Book again", or a service tapped
+  // on the shop's page): open on Provider, the first thing left to choose. Done
+  // once, when the shop's details have loaded, and only if that service is
+  // still offered and the location is settled; otherwise the form stays on
+  // Service. A layout effect, so the Service step is never shown first.
+  const landed = useRef(false);
+  useLayoutEffect(() => {
+    if (landed.current || !info) return;
+    landed.current = true;
+    if (
+      initialServiceId &&
+      serviceId === initialServiceId &&
+      step === 0 &&
+      !!effectiveLocationId &&
+      (info.services ?? []).some((s) => s.id === initialServiceId)
+    ) {
+      setStep(1);
+    }
+  }, [info, initialServiceId, serviceId, step, effectiveLocationId]);
   const selectedService = services.find((s) => s.id === serviceId);
   // Require an explicit acknowledgement only when the shop has a real policy.
   const needsAck = !!info?.policy && hasPolicy(info.policy);
