@@ -4,6 +4,7 @@ import {
   depositAmountCents,
   depositAppliesAtBooking,
   isAppointmentDayReached,
+  isBookingAhead,
   isBookingUpcoming,
   isPayable,
   isPaymentDue,
@@ -524,5 +525,41 @@ describe('sortBookingRows', () => {
     const rows = [row('b', 200, true), row('a', 100, true)];
     sortBookingRows(rows);
     expect(rows.map((r) => r.key)).toEqual(['b', 'a']);
+  });
+});
+
+describe('isBookingAhead', () => {
+  const now = Date.parse('2026-06-30T12:00:00.000Z');
+  const later = '2026-07-02T15:00:00.000Z';
+  const earlier = '2026-06-28T15:00:00.000Z';
+
+  it('is ahead for a live booking today or later', () => {
+    expect(isBookingAhead(baseBooking({ confirmed_start: later }), now)).toBe(true);
+  });
+
+  it('keeps a cancelled booking ahead while its day is still to come', () => {
+    const b = baseBooking({ status: 'CANCELLED', confirmed_start: later });
+    expect(isBookingAhead(b, now)).toBe(true);
+    // ...but it is not live: nothing can be done with it, and it is not counted.
+    expect(isBookingUpcoming(b, now)).toBe(false);
+  });
+
+  it('keeps a declined request ahead while its day is still to come', () => {
+    const b = baseBooking({ status: 'DECLINED', confirmed_start: null, requested_start: later });
+    expect(isBookingAhead(b, now)).toBe(true);
+  });
+
+  it('is history for a cancelled booking whose day has passed', () => {
+    expect(isBookingAhead(baseBooking({ status: 'CANCELLED', confirmed_start: earlier }), now)).toBe(false);
+  });
+
+  it('is history for a no-show at once, even the same day', () => {
+    const b = { ...baseBooking({ status: 'CANCELLED', confirmed_start: '2026-06-30T15:00:00.000Z' }), no_show: true };
+    expect(isBookingAhead(b, now)).toBe(false);
+  });
+
+  it('is history for a finished visit and for a live booking on a past day', () => {
+    expect(isBookingAhead(baseBooking({ stage: 'completed' }), now)).toBe(false);
+    expect(isBookingAhead(baseBooking({ confirmed_start: earlier }), now)).toBe(false);
   });
 });

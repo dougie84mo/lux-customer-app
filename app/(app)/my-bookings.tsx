@@ -30,7 +30,12 @@ import {
   useMyBookingRequests,
   useRescheduleBookingRequest,
 } from '@/lib/booking';
-import { isAppointmentDayReached, isBookingUpcoming, sortBookingRows } from '@/lib/bookingLogic';
+import {
+  isAppointmentDayReached,
+  isBookingAhead,
+  isBookingUpcoming,
+  sortBookingRows,
+} from '@/lib/bookingLogic';
 import { useMyWalkInRequests, type MyWalkInRequest, type WalkInStatus } from '@/lib/walkIn';
 import { isWalkInUpcoming, walkInWhenMs } from '@/lib/walkInLogic';
 import { useFormat } from '@/lib/format';
@@ -57,12 +62,16 @@ type Segment = 'upcoming' | 'past' | 'all';
 
 // The list mixes bookings with walk-in requests (0244), newest time first.
 type Row =
-  | { kind: 'booking'; key: string; at: number; upcoming: boolean; booking: MyBookingRequest }
-  | { kind: 'walkIn'; key: string; at: number; upcoming: boolean; walkIn: MyWalkInRequest };
+  // `upcoming` = which tab the row sits under. `live` = still going to happen,
+  // which is what the number on the Upcoming tab counts: a cancelled visit
+  // whose day is still ahead is listed under Upcoming but is not live.
+  | { kind: 'booking'; key: string; at: number; upcoming: boolean; live: boolean; booking: MyBookingRequest }
+  | { kind: 'walkIn'; key: string; at: number; upcoming: boolean; live: boolean; walkIn: MyWalkInRequest };
 
-// A booking is "upcoming" while it's still live (requested/confirmed) and its
-// effective time is today or later; everything else (declined, cancelled, or in
-// the past) reads as history. Pure logic lives in lib/bookingLogic (tested).
+// A booking is live while it's requested/confirmed and its effective time is
+// today or later. Which tab it sits under is isBookingAhead's question (a
+// cancelled visit stays under Upcoming until its day has passed). Pure logic
+// lives in lib/bookingLogic (tested).
 const isUpcoming = (item: MyBookingRequest): boolean => isBookingUpcoming(item, Date.now());
 
 function MyBookingsScreen() {
@@ -96,7 +105,8 @@ function MyBookingsScreen() {
           kind: 'booking',
           key: b.id,
           at: new Date(b.confirmed_start ?? b.requested_start).getTime(),
-          upcoming: isUpcoming(b),
+          upcoming: isBookingAhead(b, now),
+          live: isUpcoming(b),
           booking: b,
         }),
       ),
@@ -108,6 +118,7 @@ function MyBookingsScreen() {
           key: `walk-in:${w.id}`,
           at: walkInWhenMs(w),
           upcoming: isWalkInUpcoming(w, now),
+          live: isWalkInUpcoming(w, now),
           walkIn: w,
         }),
       ),
@@ -115,7 +126,7 @@ function MyBookingsScreen() {
     ]);
     const up = all.filter((r) => r.upcoming);
     const filtered = segment === 'upcoming' ? up : segment === 'past' ? all.filter((r) => !r.upcoming) : all;
-    return { upcomingCount: up.length, list: filtered };
+    return { upcomingCount: all.filter((r) => r.live).length, list: filtered };
   }, [data, walkIns, segment]);
 
   const onCheckIn = async (id: string) => {

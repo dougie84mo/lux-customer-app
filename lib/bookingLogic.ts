@@ -167,6 +167,20 @@ export function isBookingUpcoming(b: BookingLike, now: number): boolean {
   return bookingStartMs(b) >= startOfDayMs(now);
 }
 
+// Which side of the My bookings list a booking sits on: still ahead, or over.
+// A live booking is ahead (isBookingUpcoming). So is one that was cancelled or
+// declined while its day is still to come: it stays under Upcoming, labelled,
+// until that day has passed. It used to jump to Past the moment it was
+// cancelled, where a client looking at Upcoming took it for deleted (Doug,
+// hand test R2.39). A no-show is over at once. What the client can still DO
+// with a booking is isBookingUpcoming's question, not this one's.
+export function isBookingAhead(b: BookingLike & { no_show?: boolean }, now: number): boolean {
+  if (isBookingUpcoming(b, now)) return true;
+  if (b.no_show) return false;
+  if (b.status !== 'CANCELLED' && b.status !== 'DECLINED') return false;
+  return bookingStartMs(b) >= startOfDayMs(now);
+}
+
 // A booking the client can pay for: confirmed, with an assigned provider +
 // service (both required server-side), and not already fully paid.
 export function isPayable(b: BookingLike): boolean {
