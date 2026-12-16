@@ -113,3 +113,9 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-14 (2) — runtime 1.0.4 (since 8029198)
 
 - bf528b6 My bookings: "I'm here" is not offered before the appointment's own day (it showed from 12 hours before, so a morning booking could be checked in to the evening before). The server refuses too: "You can check in on the day of your appointment." Migration 0301 (applied).
+
+## 2026-12-16 — runtime 1.0.4 (since 543a878)
+
+- e2b01be My bookings > Reschedule: a confirmed booking can move to a time that overlaps its own current slot; the list is for the assigned team member, which is who the move keeps. Migration 0304 (applied).
+- 83c4a32 Book again (and a service tapped on the shop's page) opens the booking form on "2. Provider" with the service chosen; it stays on "1. Service" if the service is gone or the shop has several locations. (R2.32)
+- c5ad15c My bookings: Upcoming lists the soonest visit first; Past stays newest first; All shows upcoming, then past.
