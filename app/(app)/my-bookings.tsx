@@ -30,7 +30,7 @@ import {
   useMyBookingRequests,
   useRescheduleBookingRequest,
 } from '@/lib/booking';
-import { isAppointmentDayReached, isBookingUpcoming } from '@/lib/bookingLogic';
+import { isAppointmentDayReached, isBookingUpcoming, sortBookingRows } from '@/lib/bookingLogic';
 import { useMyWalkInRequests, type MyWalkInRequest, type WalkInStatus } from '@/lib/walkIn';
 import { isWalkInUpcoming, walkInWhenMs } from '@/lib/walkInLogic';
 import { useFormat } from '@/lib/format';
@@ -90,7 +90,7 @@ function MyBookingsScreen() {
     // A walk-in the shop accepted has an appointment, and that appointment is
     // in the bookings list with its real outcome (0299): show the visit once.
     const listedVisits = new Set((data ?? []).map((b) => b.appointment_id).filter(Boolean));
-    const all: Row[] = [
+    const all: Row[] = sortBookingRows<Row>([
       ...(data ?? []).map(
         (b): Row => ({
           kind: 'booking',
@@ -111,8 +111,8 @@ function MyBookingsScreen() {
           walkIn: w,
         }),
       ),
-      // Same order my_booking_requests() returns: latest time first.
-    ].sort((a, b) => b.at - a.at);
+      // Upcoming soonest first, then past newest first.
+    ]);
     const up = all.filter((r) => r.upcoming);
     const filtered = segment === 'upcoming' ? up : segment === 'past' ? all.filter((r) => !r.upcoming) : all;
     return { upcomingCount: up.length, list: filtered };

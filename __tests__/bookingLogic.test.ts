@@ -8,6 +8,7 @@ import {
   isPayable,
   isPaymentDue,
   paymentBalanceCents,
+  sortBookingRows,
   staffAppointmentAsBooking,
   startOfDayMs,
   type BookingLike,
@@ -498,5 +499,30 @@ describe('bookingErrorMessage', () => {
   it('falls back when the error carries no message', () => {
     expect(bookingErrorMessage(null, FALLBACK)).toBe(FALLBACK);
     expect(bookingErrorMessage({ code: '42501', message: '' }, FALLBACK)).toBe(FALLBACK);
+  });
+});
+
+describe('sortBookingRows', () => {
+  const row = (key: string, at: number, upcoming: boolean) => ({ key, at, upcoming });
+
+  it('lists upcoming visits soonest first', () => {
+    const rows = [row('fri', 300, true), row('thu', 200, true), row('wed', 100, true)];
+    expect(sortBookingRows(rows).map((r) => r.key)).toEqual(['wed', 'thu', 'fri']);
+  });
+
+  it('lists past visits newest first', () => {
+    const rows = [row('old', 10, false), row('recent', 90, false), row('mid', 50, false)];
+    expect(sortBookingRows(rows).map((r) => r.key)).toEqual(['recent', 'mid', 'old']);
+  });
+
+  it('puts every upcoming visit before every past one', () => {
+    const rows = [row('past', 90, false), row('later', 300, true), row('older', 10, false), row('next', 100, true)];
+    expect(sortBookingRows(rows).map((r) => r.key)).toEqual(['next', 'later', 'past', 'older']);
+  });
+
+  it('does not change the array it was given', () => {
+    const rows = [row('b', 200, true), row('a', 100, true)];
+    sortBookingRows(rows);
+    expect(rows.map((r) => r.key)).toEqual(['b', 'a']);
   });
 });
