@@ -119,3 +119,11 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - e2b01be My bookings > Reschedule: a confirmed booking can move to a time that overlaps its own current slot; the list is for the assigned team member, which is who the move keeps. Migration 0304 (applied).
 - 83c4a32 Book again (and a service tapped on the shop's page) opens the booking form on "2. Provider" with the service chosen; it stays on "1. Service" if the service is gone or the shop has several locations. (R2.32)
 - c5ad15c My bookings: Upcoming lists the soonest visit first; Past stays newest first; All shows upcoming, then past.
+
+## 2026-12-16 (2) — runtime 1.0.4 (since 380450f)
+
+- bfe3efb My bookings > Reschedule: the sheet is tall (85% of the screen); the day chips show weekday, day and month again on iPhone (they were cut down to the month). (R2.37)
+- 091fa9a My bookings: a cancelled or declined visit stays under Upcoming, labelled, until its day has passed, then moves to Past; its menu offers only Book again; the Upcoming count is live visits only. (R2.39)
+- dae86f5 My bookings order: Upcoming soonest first, Past newest first, All one list with the latest date first.
+- 074e675 Pay: the top of the summary card shows the shop, the visit's date and time and "with <provider>". (R2.41)
+- 7180827 Leave a review (and the delete-account confirmation): the dialog stays above the keyboard on iPhone, and a tap on a blank part of it puts the keyboard away. (R2.42)
