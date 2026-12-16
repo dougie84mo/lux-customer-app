@@ -16,6 +16,8 @@ import {
   useAvailableDaysAny,
   useAvailableSlots,
   useAvailableSlotsAny,
+  useRescheduleDays,
+  useRescheduleSlots,
 } from '@/lib/schedules';
 
 // How far ahead we offer days. Matches the RPC's default window.
@@ -32,6 +34,7 @@ export function SlotPicker({
   anyProvider = false,
   durationMinutes,
   serviceId,
+  rescheduleId,
   value,
   onChange,
   minDate,
@@ -43,6 +46,12 @@ export function SlotPicker({
   durationMinutes?: number;
   /** Filters the ANY-provider union to providers who can do this service (0037). */
   serviceId?: string;
+  /** Moving an existing visit: its appointment id, or the id of the booking
+   *  request behind it. The server then lists the open times for that visit's
+   *  own provider and length and leaves the visit itself out of the busy check
+   *  (reschedule_slots, 0304). employeeId, anyProvider and durationMinutes are
+   *  not used while this is set. */
+  rescheduleId?: string | null;
   value: Date | null;
   onChange: (d: Date | null) => void;
   minDate?: Date;
@@ -50,8 +59,9 @@ export function SlotPicker({
   const theme = useTheme();
   const { t } = useTranslation(['booking', 'common']);
   const f = useFormat();
-  const ready = (anyProvider || !!employeeId) && !!durationMinutes;
-  const provider = !anyProvider && ready ? employeeId ?? undefined : undefined;
+  const moving = !!rescheduleId;
+  const ready = moving || ((anyProvider || !!employeeId) && !!durationMinutes);
+  const provider = !moving && !anyProvider && ready ? employeeId ?? undefined : undefined;
 
   const fromKey = format(minDate ?? new Date(), 'yyyy-MM-dd');
 
@@ -61,18 +71,23 @@ export function SlotPicker({
     businessId,
     provider,
     durationMinutes,
-    !anyProvider && ready ? fromKey : undefined,
+    !moving && !anyProvider && ready ? fromKey : undefined,
     LOOKAHEAD_DAYS,
   );
   const anyDays = useAvailableDaysAny(
     businessId,
     durationMinutes,
-    anyProvider && ready ? fromKey : undefined,
+    !moving && anyProvider && ready ? fromKey : undefined,
     LOOKAHEAD_DAYS,
     serviceId,
   );
-  const days = anyProvider ? anyDays.data : specificDays.data;
-  const daysLoading = anyProvider ? anyDays.isLoading : specificDays.isLoading;
+  const moveDays = useRescheduleDays(rescheduleId ?? undefined, fromKey, LOOKAHEAD_DAYS);
+  const days = moving ? moveDays.data : anyProvider ? anyDays.data : specificDays.data;
+  const daysLoading = moving
+    ? moveDays.isLoading
+    : anyProvider
+      ? anyDays.isLoading
+      : specificDays.isLoading;
 
   const [selectedDay, setSelectedDay] = useState<string | null>(
     value ? format(value, 'yyyy-MM-dd') : null,
@@ -91,17 +106,22 @@ export function SlotPicker({
   const specificSlots = useAvailableSlots(
     businessId,
     provider,
-    !anyProvider ? effectiveDay : undefined,
+    !moving && !anyProvider ? effectiveDay : undefined,
     durationMinutes,
   );
   const anySlots = useAvailableSlotsAny(
     businessId,
-    anyProvider ? effectiveDay : undefined,
+    !moving && anyProvider ? effectiveDay : undefined,
     durationMinutes,
     serviceId,
   );
-  const slots = anyProvider ? anySlots.data : specificSlots.data;
-  const slotsLoading = anyProvider ? anySlots.isLoading : specificSlots.isLoading;
+  const moveSlots = useRescheduleSlots(rescheduleId ?? undefined, moving ? effectiveDay : undefined);
+  const slots = moving ? moveSlots.data : anyProvider ? anySlots.data : specificSlots.data;
+  const slotsLoading = moving
+    ? moveSlots.isLoading
+    : anyProvider
+      ? anySlots.isLoading
+      : specificSlots.isLoading;
 
   // Split the day's open times into morning / afternoon so the list reads
   // clearly. A segmented toggle slides between them; default to the half holding
@@ -140,7 +160,7 @@ export function SlotPicker({
   if (!days || days.length === 0) {
     return (
       <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 8 }}>
-        {anyProvider
+        {anyProvider && !moving
           ? t('slots.noAvailability', { count: LOOKAHEAD_DAYS })
           : t('slots.noAvailabilityProvider', { count: LOOKAHEAD_DAYS })}
       </Text>

@@ -521,6 +521,14 @@ function MyBookingsScreen() {
         employeeId={rescheduling?.employee_id}
         anyProvider={!rescheduling?.employee_id}
         durationMinutes={rescheduling?.duration}
+        // A confirmed booking has an appointment on the calendar: ask for the
+        // times that visit can move to, so its own slot is not counted as busy
+        // (0304). A request still waiting on the shop has none.
+        rescheduleId={
+          rescheduling && (rescheduling.appointment_id || rescheduling.status === 'CONFIRMED')
+            ? rescheduling.id
+            : undefined
+        }
         currentStart={rescheduling?.confirmed_start ?? rescheduling?.requested_start}
         submitting={reschedule.isPending}
         onDismiss={() => setRescheduling(null)}

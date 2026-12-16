@@ -484,3 +484,46 @@ export function useAvailableSlots(
     },
   });
 }
+
+// Open days / times for MOVING one existing visit (reschedule_days /
+// reschedule_slots, 0304). The server uses the visit's own provider and length
+// and leaves the visit itself out of the busy check, so a time that overlaps
+// only its current slot is offered; the time it already has is not. `id` is the
+// appointment's id, or the id of the booking request behind it. The keys start
+// like the ordinary availability keys, so the same invalidations refresh them.
+export function useRescheduleDays(
+  id: string | undefined,
+  fromKey: string | undefined,
+  days = 30,
+) {
+  return useQuery({
+    queryKey: ['available-days', 'reschedule', id, fromKey, days],
+    enabled: !!id && !!fromKey,
+    staleTime: 0,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.rpc('reschedule_days', {
+        p_id: id!,
+        p_from: fromKey!,
+        p_days: days,
+      });
+      if (error) throw error;
+      return (data ?? []) as string[];
+    },
+  });
+}
+
+export function useRescheduleSlots(id: string | undefined, dateKey: string | undefined) {
+  return useQuery({
+    queryKey: ['available-slots', 'reschedule', id, dateKey],
+    enabled: !!id && !!dateKey,
+    staleTime: 0,
+    queryFn: async (): Promise<Date[]> => {
+      const { data, error } = await supabase.rpc('reschedule_slots', {
+        p_id: id!,
+        p_date: dateKey!,
+      });
+      if (error) throw error;
+      return ((data ?? []) as string[]).map((iso) => new Date(iso));
+    },
+  });
+}

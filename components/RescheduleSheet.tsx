@@ -15,6 +15,7 @@ export function RescheduleSheet({
   employeeId,
   anyProvider = false,
   durationMinutes,
+  rescheduleId,
   currentStart,
   submitting = false,
   onDismiss,
@@ -25,6 +26,10 @@ export function RescheduleSheet({
   employeeId?: string | null;
   anyProvider?: boolean;
   durationMinutes?: number;
+  /** The visit being moved (appointment id, or its booking request's id), so
+   *  its own current slot does not count as busy. Leave out for a request that
+   *  has no appointment yet. */
+  rescheduleId?: string | null;
   currentStart?: string | null;
   submitting?: boolean;
   onDismiss: () => void;
@@ -61,6 +66,7 @@ export function RescheduleSheet({
             employeeId={employeeId}
             anyProvider={anyProvider}
             durationMinutes={durationMinutes}
+            rescheduleId={rescheduleId}
             value={picked}
             onChange={setPicked}
           />
