@@ -44,6 +44,10 @@ type PayContext = {
   serviceId: string | null;
   serviceName: string | null;
   priceCents: number | null;
+  /** When the visit is: the confirmed time, else the time asked for. */
+  startsAt: string | null;
+  /** The provider's name, when the row carries it (visits the shop booked). */
+  employeeName: string | null;
 };
 
 function usePayContext(requestId: string | undefined) {
@@ -54,20 +58,55 @@ function usePayContext(requestId: string | undefined) {
       // RLS booking_requests_select_own lets the requester read their own row.
       const { data: br, error: brErr } = await supabase
         .from('booking_requests')
-        .select('appointment_id, business_id, service_id')
+        .select('appointment_id, business_id, service_id, confirmed_start, requested_start')
         .eq('id', requestId!)
         .maybeSingle();
       if (brErr) throw brErr;
-      let row = br as { appointment_id: string | null; business_id: string; service_id: string | null } | null;
+      const own = br as {
+        appointment_id: string | null;
+        business_id: string;
+        service_id: string | null;
+        confirmed_start: string | null;
+        requested_start: string | null;
+      } | null;
+      let row: {
+        appointment_id: string | null;
+        business_id: string;
+        service_id: string | null;
+        startsAt: string | null;
+        employeeName: string | null;
+      } | null = own
+        ? {
+            appointment_id: own.appointment_id,
+            business_id: own.business_id,
+            service_id: own.service_id,
+            startsAt: own.confirmed_start ?? own.requested_start,
+            employeeName: null,
+          }
+        : null;
       if (!row) {
         // No request with this id: a visit the shop booked for this client is
         // listed under its appointment id (my_staff_appointments, 0299).
         const { data: mine, error: mineErr } = await supabase.rpc('my_staff_appointments');
         if (mineErr) throw mineErr;
-        const appt = ((mine ?? []) as { id: string; business_id: string; service_id: string | null }[]).find(
-          (a) => a.id === requestId,
-        );
-        if (appt) row = { appointment_id: appt.id, business_id: appt.business_id, service_id: appt.service_id };
+        const appt = (
+          (mine ?? []) as {
+            id: string;
+            business_id: string;
+            service_id: string | null;
+            confirmed_start: string | null;
+            employee_name: string | null;
+          }[]
+        ).find((a) => a.id === requestId);
+        if (appt) {
+          row = {
+            appointment_id: appt.id,
+            business_id: appt.business_id,
+            service_id: appt.service_id,
+            startsAt: appt.confirmed_start,
+            employeeName: appt.employee_name,
+          };
+        }
       }
       if (!row) throw new Error('payments:errors.bookingNotFound');
 
@@ -92,6 +131,8 @@ function usePayContext(requestId: string | undefined) {
         serviceId: row.service_id,
         serviceName,
         priceCents,
+        startsAt: row.startsAt,
+        employeeName: row.employeeName,
       };
     },
   });
@@ -101,7 +142,7 @@ function PayScreen() {
   const theme = useTheme();
   const qc = useQueryClient();
   const { t } = useTranslation(['payments', 'common']);
-  const { money } = useFormat();
+  const { money, date: formatDate } = useFormat();
   const {
     requestId,
     businessName,
@@ -132,7 +173,10 @@ function PayScreen() {
   const businessDisplayName =
     bizPublic.data?.name ?? (typeof businessName === 'string' ? businessName : undefined) ?? t('labels.theBusiness');
   const providerDisplayName =
-    provider.data?.name ?? (typeof employeeName === 'string' ? employeeName : undefined) ?? null;
+    provider.data?.name ??
+    (typeof employeeName === 'string' ? employeeName : undefined) ??
+    ctx.data?.employeeName ??
+    null;
   const bizLogo = avatarUrl(bizPublic.data?.logo_url);
 
   const [tipPreset, setTipPreset] = useState<number | 'custom'>(0);
@@ -301,7 +345,26 @@ function PayScreen() {
             <>
               <Card style={styles.card}>
                 <Card.Content>
-                  <Text variant="titleMedium" style={{ fontWeight: '700' }}>
+                  {/* Who, when and with whom, so the client can see which visit
+                      this payment is for before the amounts (Doug, R2.41). */}
+                  <Text variant="titleMedium" style={styles.summaryTitle}>
+                    {businessDisplayName}
+                  </Text>
+                  {ctx.data?.startsAt ? (
+                    <Text variant="bodyMedium" style={styles.summaryLine}>
+                      {formatDate(ctx.data.startsAt, 'weekdayDateTime')}
+                    </Text>
+                  ) : null}
+                  {providerDisplayName ? (
+                    <Text
+                      variant="bodyMedium"
+                      style={[styles.summaryLine, { color: theme.colors.onSurfaceVariant }]}
+                    >
+                      {t('labels.withProvider', { name: providerDisplayName })}
+                    </Text>
+                  ) : null}
+                  <Divider style={styles.summaryDivider} />
+                  <Text variant="titleMedium" style={styles.summaryTitle}>
                     {serviceName}
                   </Text>
                   <View style={styles.lineRow}>
@@ -413,6 +476,9 @@ const styles = StyleSheet.create({
   paidBadgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   providerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   lineRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  summaryTitle: { fontWeight: '700' },
+  summaryLine: { marginTop: 2 },
+  summaryDivider: { marginVertical: 10 },
   sectionLabel: { marginTop: 8, fontWeight: '700' },
   tipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tipChip: { marginBottom: 4 },
