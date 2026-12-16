@@ -4,6 +4,7 @@ import { Button, Modal, Portal, Text, useTheme } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '@/lib/format';
 import { SlotPicker } from './SlotPicker';
+import { sheetMaxHeight } from '@/lib/sheet';
 
 // Reusable "pick a new time" sheet. Drives the existing SlotPicker against a
 // provider (or any provider) for a given service duration, then hands the chosen
@@ -60,7 +61,7 @@ export function RescheduleSheet({
           </Text>
         ) : null}
 
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 420 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.picker}>
           <SlotPicker
             businessId={businessId}
             employeeId={employeeId}
@@ -91,6 +92,10 @@ export function RescheduleSheet({
 }
 
 const styles = StyleSheet.create({
-  sheet: { margin: 16, borderRadius: 20, padding: 20, maxHeight: '85%' },
+  // A tall sheet of one fixed height: the days and times get most of the
+  // screen, and the sheet does not change size from one day to the next. In
+  // points, never a percentage (see lib/sheet.ts).
+  sheet: { margin: 16, borderRadius: 20, padding: 20, height: sheetMaxHeight(0.85) },
+  picker: { flex: 1 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 },
 });
