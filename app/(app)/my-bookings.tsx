@@ -477,6 +477,9 @@ function MyBookingsScreen() {
           value={segment}
           onValueChange={(v) => setSegment(v as Segment)}
           density="small"
+          // No icons, and the first tab is wider: with an icon and a count,
+          // "Upcoming (2)" did not fit a third of an iPhone's width and showed
+          // as "Upcoming…" (hand test, 2026-12-17).
           buttons={[
             {
               value: 'upcoming',
@@ -484,10 +487,21 @@ function MyBookingsScreen() {
                 upcomingCount > 0
                   ? t('myBookings.segments.upcomingWithCount', { n: upcomingCount })
                   : t('myBookings.segments.upcoming'),
-              icon: 'calendar-arrow-right',
+              style: styles.segmentWide,
+              labelStyle: styles.segmentLabel,
             },
-            { value: 'past', label: t('myBookings.segments.past'), icon: 'history' },
-            { value: 'all', label: t('myBookings.segments.all') },
+            {
+              value: 'past',
+              label: t('myBookings.segments.past'),
+              style: styles.segment,
+              labelStyle: styles.segmentLabel,
+            },
+            {
+              value: 'all',
+              label: t('myBookings.segments.all'),
+              style: styles.segment,
+              labelStyle: styles.segmentLabel,
+            },
           ]}
         />
       </View>
@@ -568,6 +582,10 @@ function MyBookingsScreen() {
 
 const styles = StyleSheet.create({
   segmentWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+  segment: { flex: 1, minWidth: 0 },
+  segmentWide: { flex: 1.6, minWidth: 0 },
+  // The label may use Paper's 16pt side padding.
+  segmentLabel: { letterSpacing: 0, marginHorizontal: -10 },
   list: { padding: 16, gap: 8, flexGrow: 1 },
   card: { marginBottom: 0 },
   cardContent: { paddingVertical: 10 },
