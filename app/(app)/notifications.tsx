@@ -28,6 +28,7 @@ const TYPE_ICON: Record<string, string> = {
   support_reply:                'lifebuoy',
   booking_confirmed:            'calendar-check',
   booking_declined:             'calendar-remove',
+  booking_expired:              'timer-off-outline',
   appointment_cancelled:        'calendar-remove',
   appointment_rescheduled:      'calendar-clock',
   booking_cancelled_by_client:  'calendar-remove',
