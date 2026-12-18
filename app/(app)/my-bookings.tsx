@@ -28,6 +28,7 @@ import {
   useClientCheckIn,
   useBusinessesTakingPayments,
   useMyBookingRequests,
+  useMyDepositsDue,
   useRescheduleBookingRequest,
 } from '@/lib/booking';
 import {
@@ -82,7 +83,12 @@ function MyBookingsScreen() {
   const takingPayments = useBusinessesTakingPayments((data ?? []).map((b) => b.business_id));
   // Walk-ins ride along: if their read fails the bookings list still shows.
   const { data: walkIns, refetch: refetchWalkIns } = useMyWalkInRequests({ poll: true });
-  const refetchAll = useCallback(() => Promise.all([refetch(), refetchWalkIns()]), [refetch, refetchWalkIns]);
+  const depositsDue = useMyDepositsDue();
+  const refetchDeposits = depositsDue.refetch;
+  const refetchAll = useCallback(
+    () => Promise.all([refetch(), refetchWalkIns(), refetchDeposits()]),
+    [refetch, refetchWalkIns, refetchDeposits],
+  );
   const { refreshing, onRefresh } = useManualRefresh(refetchAll);
   const cancel = useCancelBookingRequest();
   const reschedule = useRescheduleBookingRequest();
@@ -186,6 +192,20 @@ function MyBookingsScreen() {
         name: item.business_name,
         // Preselect the same service so they land straight on the provider step.
         ...(item.service_id ? { serviceId: item.service_id } : {}),
+      },
+    });
+
+  // A required deposit that was not paid when the request was sent (0305).
+  const goDeposit = (item: MyBookingRequest, cents: number) =>
+    router.push({
+      pathname: '/(app)/pay/deposit/[requestId]',
+      params: {
+        requestId: item.id,
+        businessId: item.business_id,
+        businessName: item.business_name,
+        ...(item.service_name ? { serviceName: item.service_name } : {}),
+        amountCents: String(cents),
+        required: '1',
       },
     });
 
@@ -320,9 +340,15 @@ function MyBookingsScreen() {
             ? t('myBookings.when.requestedFor', { when: whenText })
             : whenText; // declined / cancelled — chip already says it
 
+    // A required deposit is still owed: the request is not confirmed until
+    // it is paid (0305).
+    const depositCents =
+      item.status === 'PENDING' && !isPastDay ? depositsDue.data?.get(item.id) : undefined;
+
     // Inline row only renders when there's a time-sensitive action to show, so a
     // plain booking card stays short.
-    const showInline = paid || payable || canCheckIn || !!item.checked_in_at;
+    const showInline =
+      paid || payable || canCheckIn || !!item.checked_in_at || depositCents != null;
 
     return (
       <Card style={styles.card}>
@@ -432,6 +458,12 @@ function MyBookingsScreen() {
             </Text>
           ) : null}
 
+          {depositCents != null ? (
+            <Text variant="bodySmall" style={{ marginTop: 4, color: theme.colors.error }}>
+              {t('myBookings.depositDue')}
+            </Text>
+          ) : null}
+
           {showInline ? (
             <View style={styles.inlineActions}>
               {item.checked_in_at ? (
@@ -456,6 +488,15 @@ function MyBookingsScreen() {
               ) : payable ? (
                 <Button mode="contained" compact icon="credit-card-outline" onPress={() => goPay(item)}>
                   {t('myBookings.payNow')}
+                </Button>
+              ) : depositCents != null ? (
+                <Button
+                  mode="contained"
+                  compact
+                  icon="credit-card-outline"
+                  onPress={() => goDeposit(item, depositCents)}
+                >
+                  {t('myBookings.payDeposit', { amount: f.money(depositCents) })}
                 </Button>
               ) : null}
             </View>

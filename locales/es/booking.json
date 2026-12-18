@@ -115,6 +115,8 @@
     "imHere": "Ya llegué",
     "paid": "Pagada",
     "payNow": "Pagar ahora",
+    "payDeposit": "Pagar depósito {{amount}}",
+    "depositDue": "No se confirma hasta que se pague el depósito.",
     "segments": {
       "upcoming": "Próximas",
       "upcomingWithCount": "Próximas ({{n}})",

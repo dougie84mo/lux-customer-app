@@ -115,6 +115,8 @@
     "imHere": "I'm here",
     "paid": "Paid",
     "payNow": "Pay now",
+    "payDeposit": "Pay deposit {{amount}}",
+    "depositDue": "Not confirmed until the deposit is paid.",
     "segments": {
       "upcoming": "Upcoming",
       "upcomingWithCount": "Upcoming ({{n}})",

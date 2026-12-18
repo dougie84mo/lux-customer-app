@@ -82,6 +82,7 @@ function DepositScreen() {
     const resolved = result.saleId ? await waitForSaleResolved(result.saleId) : 'pending';
     qc.invalidateQueries({ queryKey: ['my-receipts'] });
     qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
+    qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
     if (resolved === 'succeeded') setDone('paid');
     else if (resolved === 'pending' || resolved === 'processing') setDone('finalizing');
     else setFeedback(t(`resolved.${resolved}`));
@@ -165,6 +166,11 @@ function DepositScreen() {
                       </Text>
                     </View>
                   </>
+                ) : null}
+                {required ? (
+                  <Text variant="bodyMedium" style={{ marginTop: 12, fontWeight: '700' }}>
+                    {t('deposit.notConfirmedUntilPaid')}
+                  </Text>
                 ) : null}
                 <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 12 }}>
                   {t('deposit.appliedNote')}

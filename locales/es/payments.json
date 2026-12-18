@@ -67,6 +67,7 @@
     "finalizingTitle": "Finalizando tu depósito…",
     "finalizingBody": "Se hizo el cargo a tu tarjeta. Puede tardar un momento en confirmarse; revisa Mis citas en un rato.",
     "headingRequired": "Se requiere un depósito para reservar",
+    "notConfirmedUntilPaid": "Tu reserva no se confirma hasta que se pague el depósito. Si sales ahora, puedes pagarlo después desde Mis citas.",
     "headingSecure": "Asegura tu lugar con un depósito",
     "yourAppointment": "tu cita",
     "appliedNote": "El depósito se aplica a tu saldo; al pagar solo cubres el resto.",

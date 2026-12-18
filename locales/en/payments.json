@@ -67,6 +67,7 @@
     "finalizingTitle": "Finalizing your deposit…",
     "finalizingBody": "Your card was charged. It can take a moment to confirm — check My bookings shortly.",
     "headingRequired": "A deposit is required to book",
+    "notConfirmedUntilPaid": "Your booking is not confirmed until the deposit is paid. If you leave now, you can pay it later from My bookings.",
     "headingSecure": "Secure your spot with a deposit",
     "yourAppointment": "your appointment",
     "appliedNote": "The deposit is applied to your balance — you only pay the rest at checkout.",

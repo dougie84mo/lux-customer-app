@@ -256,6 +256,26 @@ export function useMyBookingRequests() {
   });
 }
 
+// The caller's pending requests that still owe a REQUIRED deposit (0305):
+// request id → cents. Such a request is not confirmed until the deposit is
+// paid, so My bookings offers "Pay deposit" on it. If the lookup fails the
+// list still loads, without that button.
+export function useMyDepositsDue() {
+  return useQuery({
+    queryKey: ['my-deposits-due'],
+    queryFn: async (): Promise<Map<string, number>> => {
+      const { data, error } = await supabase.rpc('my_deposits_due');
+      if (error) throw error;
+      return new Map(
+        ((data ?? []) as { request_id: string; amount_cents: number }[]).map((d) => [
+          d.request_id,
+          d.amount_cents,
+        ]),
+      );
+    },
+  });
+}
+
 // Shops that can take an in-app payment right now (0281: a connected Stripe
 // account in the shop's mode with charges enabled — the same rule
 // create-payment-intent applies). Seed shops and shops still onboarding are
