@@ -127,3 +127,11 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - dae86f5 My bookings order: Upcoming soonest first, Past newest first, All one list with the latest date first.
 - 074e675 Pay: the top of the summary card shows the shop, the visit's date and time and "with <provider>". (R2.41)
 - 7180827 Leave a review (and the delete-account confirmation): the dialog stays above the keyboard on iPhone, and a tap on a blank part of it puts the keyboard away. (R2.42)
+
+## 2026-12-17 — runtime 1.0.4 (since d2397b0)
+
+- f092ced My bookings: the three tabs (Upcoming, Past, All) show their labels in full; the icons are gone.
+- d69c9ac My bookings: a request that still owes a required deposit says "Not confirmed until the deposit is paid." and has a "Pay deposit" button; the deposit screen says the same. (R2.34)
+- 452e607 Book > Confirm: the required agreement comes first in a bold card, then the deposit, then the two optional choices (text messages, mirror photos) with the extra explanation folded behind a "more" line. The consent wording is unchanged. (R2.34)
+- 0f11064 Notifications: an expired booking request (deposit not paid in 24 hours) has its own icon.
+- 10e0106 Shared dialog kit kept in step with LUX Mirror (no visible change here).
