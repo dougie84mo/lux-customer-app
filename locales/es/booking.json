@@ -33,6 +33,8 @@
     "timeTitle": "Elige fecha y hora",
     "anyProvider": "cualquier estilista",
     "confirmTitle": "Revisa y confirma",
+    "requiredTag": "Obligatorio",
+    "optionalTag": "Opcional",
     "summary": {
       "service": "Servicio",
       "price": "Precio",
@@ -48,6 +50,7 @@
       "already": "Recibirás mensajes de tus citas en {{phone}}. Adminístralo en Configuración › Notificaciones › Texto.",
       "intro": "Recibe por SMS la confirmación, los recordatorios y cualquier cambio de esta cita. Opcional: si no lo marcas, no te enviaremos mensajes.",
       "phoneLabel": "Número de celular",
+      "more": "Sobre los mensajes de texto",
       "terms": "Términos",
       "privacy": "Política de privacidad"
     },
@@ -56,6 +59,7 @@
       "already": "Ya aceptaste las fotos del espejo en este salón. Adminístralo en Configuración › Fotos del espejo.",
       "intro": "Este salón puede fotografiar tu look final en su espejo LUX para que lo tengas en tus fotos de LUX la próxima vez. Opcional: si no lo marcas, no se toman fotos.",
       "howHandled": "Cómo se manejan las fotos",
+      "more": "Sobre las fotos del espejo",
       "training": "Este salón participa en el programa de mejora de la IA de LUX; puedes participar en Ajustes › Fotos del espejo."
     },
     "deposit": {
@@ -72,6 +76,7 @@
       "window_other": "Cancela o reprograma al menos {{count}} horas antes de tu cita.",
       "noShowFee": "Cargo por no presentarte: {{amount}}",
       "lateCancelFee": "Cargo por cancelación tardía: {{amount}}",
+      "tickToContinue": "Marca la casilla para solicitar tu cita.",
       "acknowledge": "Entiendo la política de cancelación y llegaré a tiempo."
     },
     "validation": {

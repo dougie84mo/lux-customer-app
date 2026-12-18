@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SmsStartNotice } from '@/components/SmsStartNotice';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Appbar,
@@ -673,20 +673,109 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                   placeholder={t('book.notesPlaceholder')}
                 />
 
-                <Card style={styles.review} mode="contained">
-                  <Card.Content>
-                    <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                      {t('book.requestExplainer')}
-                    </Text>
-                  </Card.Content>
-                </Card>
+                <Text variant="bodySmall" style={[styles.explainer, { color: theme.colors.onSurfaceVariant }]}>
+                  {t('book.requestExplainer')}
+                </Text>
+
+                {/* Order (Doug, hand test R2.34, 2026-12-17): what you MUST do
+                    first and boldly (the agreement, then the deposit), the two
+                    optional consents after it. */}
+                {info?.policy && hasPolicy(info.policy) ? (
+                  <Card style={[styles.review, styles.mustCard, { borderColor: theme.colors.primary }]} mode="outlined">
+                    <Card.Content>
+                      <View style={styles.policyHead}>
+                        <Icon source="information-outline" size={18} color={theme.colors.primary} />
+                        <Text variant="titleSmall" style={styles.headTitle}>
+                          {t('book.policy.title')}
+                        </Text>
+                        <Tag label={t('book.requiredTag')} strong />
+                      </View>
+                      {info.policy.cancellation_window_hours ? (
+                        <Text variant="bodySmall" style={styles.policyLine}>
+                          {t('book.policy.window', { count: info.policy.cancellation_window_hours })}
+                        </Text>
+                      ) : null}
+                      {info.policy.no_show_fee > 0 ? (
+                        <Text variant="bodySmall" style={styles.policyLine}>
+                          {t('book.policy.noShowFee', { amount: f.price(info.policy.no_show_fee) })}
+                        </Text>
+                      ) : null}
+                      {info.policy.late_cancel_fee > 0 ? (
+                        <Text variant="bodySmall" style={styles.policyLine}>
+                          {t('book.policy.lateCancelFee', {
+                            amount: f.price(info.policy.late_cancel_fee),
+                          })}
+                        </Text>
+                      ) : null}
+                      {info.policy.cancellation_policy ? (
+                        <Text variant="bodySmall" style={styles.policyLine}>
+                          {info.policy.cancellation_policy}
+                        </Text>
+                      ) : null}
+                      <View
+                        style={[
+                          styles.ackBox,
+                          {
+                            backgroundColor: acknowledged
+                              ? theme.colors.primaryContainer
+                              : theme.colors.surfaceVariant,
+                          },
+                        ]}
+                      >
+                        <Checkbox.Item
+                          label={t('book.policy.acknowledge')}
+                          status={acknowledged ? 'checked' : 'unchecked'}
+                          onPress={() => setAcknowledged((v) => !v)}
+                          position="leading"
+                          mode="android"
+                          labelVariant="bodyMedium"
+                          labelStyle={styles.ackLabel}
+                          style={styles.ackItem}
+                        />
+                      </View>
+                      {!acknowledged ? (
+                        <Text variant="bodySmall" style={[styles.policyLine, { color: theme.colors.primary }]}>
+                          {t('book.policy.tickToContinue')}
+                        </Text>
+                      ) : null}
+                    </Card.Content>
+                  </Card>
+                ) : null}
+
+                {depositApplies ? (
+                  <Card style={[styles.review, styles.mustCard, { borderColor: theme.colors.primary }]} mode="outlined">
+                    <Card.Content>
+                      <View style={styles.policyHead}>
+                        <Icon source="cash-lock" size={18} color={theme.colors.primary} />
+                        <Text variant="titleSmall" style={styles.headTitle}>
+                          {depositRequired ? t('book.deposit.titleRequired') : t('book.deposit.title')}
+                        </Text>
+                        {depositCents != null ? (
+                          <Text variant="titleMedium" style={styles.depositAmount}>
+                            {f.money(depositCents)}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text variant="bodySmall" style={styles.policyLine}>
+                        {depositCents != null
+                          ? t(depositRequired ? 'book.deposit.requiredWithAmount' : 'book.deposit.optionalWithAmount', {
+                              amount: f.money(depositCents),
+                            })
+                          : t(depositRequired ? 'book.deposit.required' : 'book.deposit.optional')}
+                      </Text>
+                    </Card.Content>
+                  </Card>
+                ) : null}
 
                 {smsPrompt !== 'hidden' ? (
                   <Card style={styles.review} mode="outlined">
                     <Card.Content>
                       <View style={styles.policyHead}>
                         <Icon source="message-text-outline" size={16} color={theme.colors.primary} />
-                        <Text variant="labelLarge">{t('book.sms.title')}</Text>
+                        <Text variant="labelLarge" style={styles.headTitle}>
+                          {t('book.sms.title')}
+                        </Text>
+                        {smsPrompt === 'checkbox' ? <Tag label={t('book.optionalTag')} /> : null}
                       </View>
                       {smsPrompt === 'already' ? (
                         <Text variant="bodySmall" style={styles.policyLine}>
@@ -697,9 +786,6 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                         <SmsStartNotice />
                       ) : (
                         <>
-                          <Text variant="bodySmall" style={styles.policyLine}>
-                            {t('book.sms.intro')}
-                          </Text>
                           <Checkbox.Item
                             label={SMS_CONSENT_CHECKBOX_LABEL}
                             status={smsOptIn ? 'checked' : 'unchecked'}
@@ -725,8 +811,11 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                               style={{ marginTop: 4 }}
                             />
                           ) : null}
-                          {/* Always visible beside the unticked box — the carriers
-                              want the disclosure readable before consent, not after. */}
+                          {/* NOT in the drop-down: the carriers' opt-in checklist
+                              wants the full disclosure and the Terms / Privacy
+                              links readable beside the unticked box, before
+                              consent (prompts/SMS_TELNYX_RUNBOOK.md §3). Only the
+                              extra context line is folded away. */}
                           {consentInEnglishOnly ? (
                             <Text variant="bodySmall" style={styles.policyLine}>
                               {t('inbox:sms.legalNote')}
@@ -751,6 +840,9 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                               {t('book.sms.privacy')}
                             </Button>
                           </View>
+                          <MoreInfo label={t('book.sms.more')}>
+                            <Text variant="bodySmall">{t('book.sms.intro')}</Text>
+                          </MoreInfo>
                         </>
                       )}
                     </Card.Content>
@@ -762,7 +854,10 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                     <Card.Content>
                       <View style={styles.policyHead}>
                         <Icon source="camera-account" size={16} color={theme.colors.primary} />
-                        <Text variant="labelLarge">{t('book.photos.title')}</Text>
+                        <Text variant="labelLarge" style={styles.headTitle}>
+                          {t('book.photos.title')}
+                        </Text>
+                        {consentPrompt === 'checkbox' ? <Tag label={t('book.optionalTag')} /> : null}
                       </View>
                       {consentPrompt === 'already' ? (
                         <Text variant="bodySmall" style={styles.policyLine}>
@@ -770,14 +865,13 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                         </Text>
                       ) : (
                         <>
-                          <Text variant="bodySmall" style={styles.policyLine}>
-                            {t('book.photos.intro')}
-                          </Text>
                           {consentInEnglishOnly ? (
                             <Text variant="bodySmall" style={styles.policyLine}>
                               {t('photos:consent.legalNote')}
                             </Text>
                           ) : null}
+                          {/* The recorded consent sentence, word for word
+                              (PHOTO_CONSENT_VERSION). */}
                           <Checkbox.Item
                             label={photoConsentSentence(bizName)}
                             status={photoConsent ? 'checked' : 'unchecked'}
@@ -787,14 +881,6 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                             labelStyle={{ textAlign: 'left' }}
                             style={{ paddingHorizontal: 0 }}
                           />
-                          <Button
-                            compact
-                            mode="text"
-                            onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'privacy' } })}
-                            style={{ alignSelf: 'flex-start' }}
-                          >
-                            {t('book.photos.howHandled')}
-                          </Button>
                         </>
                       )}
                       {salonTrains ? (
@@ -802,69 +888,19 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                           {t('book.photos.training')}
                         </Text>
                       ) : null}
-                    </Card.Content>
-                  </Card>
-                ) : null}
-
-                {depositApplies ? (
-                  <Card style={styles.review} mode="outlined">
-                    <Card.Content>
-                      <View style={styles.policyHead}>
-                        <Icon source="cash-lock" size={16} color={theme.colors.primary} />
-                        <Text variant="labelLarge">
-                          {depositRequired ? t('book.deposit.titleRequired') : t('book.deposit.title')}
-                        </Text>
-                      </View>
-                      <Text variant="bodySmall" style={styles.policyLine}>
-                        {depositCents != null
-                          ? t(depositRequired ? 'book.deposit.requiredWithAmount' : 'book.deposit.optionalWithAmount', {
-                              amount: f.money(depositCents),
-                            })
-                          : t(depositRequired ? 'book.deposit.required' : 'book.deposit.optional')}
-                      </Text>
-                    </Card.Content>
-                  </Card>
-                ) : null}
-
-                {info?.policy && hasPolicy(info.policy) ? (
-                  <Card style={styles.review} mode="outlined">
-                    <Card.Content>
-                      <View style={styles.policyHead}>
-                        <Icon source="information-outline" size={16} color={theme.colors.primary} />
-                        <Text variant="labelLarge">{t('book.policy.title')}</Text>
-                      </View>
-                      {info.policy.cancellation_window_hours ? (
-                        <Text variant="bodySmall" style={styles.policyLine}>
-                          {t('book.policy.window', { count: info.policy.cancellation_window_hours })}
-                        </Text>
+                      {consentPrompt === 'checkbox' ? (
+                        <MoreInfo label={t('book.photos.more')}>
+                          <Text variant="bodySmall">{t('book.photos.intro')}</Text>
+                          <Button
+                            compact
+                            mode="text"
+                            onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'privacy' } })}
+                            style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+                          >
+                            {t('book.photos.howHandled')}
+                          </Button>
+                        </MoreInfo>
                       ) : null}
-                      {info.policy.no_show_fee > 0 ? (
-                        <Text variant="bodySmall" style={styles.policyLine}>
-                          {t('book.policy.noShowFee', { amount: f.price(info.policy.no_show_fee) })}
-                        </Text>
-                      ) : null}
-                      {info.policy.late_cancel_fee > 0 ? (
-                        <Text variant="bodySmall" style={styles.policyLine}>
-                          {t('book.policy.lateCancelFee', {
-                            amount: f.price(info.policy.late_cancel_fee),
-                          })}
-                        </Text>
-                      ) : null}
-                      {info.policy.cancellation_policy ? (
-                        <Text variant="bodySmall" style={styles.policyLine}>
-                          {info.policy.cancellation_policy}
-                        </Text>
-                      ) : null}
-                      <Checkbox.Item
-                        label={t('book.policy.acknowledge')}
-                        status={acknowledged ? 'checked' : 'unchecked'}
-                        onPress={() => setAcknowledged((v) => !v)}
-                        position="leading"
-                        mode="android"
-                        labelVariant="bodySmall"
-                        labelStyle={{ textAlign: 'left' }}
-                        style={styles.ackItem}
-                      />
                     </Card.Content>
                   </Card>
                 ) : null}
@@ -882,6 +918,48 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={4000}>
         {feedback ?? ''}
       </Snackbar>
+    </View>
+  );
+}
+
+// "Required" / "Optional" beside a section title on the Confirm step.
+function Tag({ label, strong = false }: { label: string; strong?: boolean }) {
+  const theme = useTheme();
+  return (
+    <Text
+      variant="labelSmall"
+      style={[
+        styles.tag,
+        strong
+          ? { backgroundColor: theme.colors.primary, color: theme.colors.onPrimary }
+          : { backgroundColor: theme.colors.surfaceVariant, color: theme.colors.onSurfaceVariant },
+      ]}
+    >
+      {label}
+    </Text>
+  );
+}
+
+// A closed-by-default "About …" line: context that is worth having but not
+// worth reading before every booking.
+function MoreInfo({ label, children }: { label: string; children: React.ReactNode }) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        hitSlop={6}
+        style={styles.moreHead}
+      >
+        <Text variant="labelMedium" style={{ color: theme.colors.primary }}>
+          {label}
+        </Text>
+        <Icon source={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.primary} />
+      </Pressable>
+      {open ? <View style={styles.moreBody}>{children}</View> : null}
     </View>
   );
 }
@@ -929,7 +1007,16 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
   policyHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   policyLine: { marginTop: 2 },
-  ackItem: { paddingHorizontal: 0, marginTop: 8 },
+  ackItem: { paddingHorizontal: 4, paddingVertical: 4 },
+  ackBox: { borderRadius: 12, marginTop: 10 },
+  ackLabel: { textAlign: 'left', fontWeight: '700' },
+  explainer: { marginTop: 12 },
+  mustCard: { borderWidth: 2 },
+  headTitle: { flex: 1, fontWeight: '700' },
+  depositAmount: { fontWeight: '700' },
+  tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
+  moreHead: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', paddingVertical: 6 },
+  moreBody: { paddingBottom: 4, gap: 2 },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',

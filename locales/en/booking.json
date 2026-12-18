@@ -33,6 +33,8 @@
     "timeTitle": "Pick a date & time",
     "anyProvider": "any provider",
     "confirmTitle": "Review & confirm",
+    "requiredTag": "Required",
+    "optionalTag": "Optional",
     "summary": {
       "service": "Service",
       "price": "Price",
@@ -48,6 +50,7 @@
       "already": "You'll get appointment texts at {{phone}}. Manage it under Settings › Notifications › Text.",
       "intro": "Get this booking's confirmation, reminders and any changes by SMS. Optional — unticked means no texts.",
       "phoneLabel": "Mobile number",
+      "more": "About text messages",
       "terms": "Terms",
       "privacy": "Privacy Policy"
     },
@@ -56,6 +59,7 @@
       "already": "You've already agreed to mirror photos at this salon. Manage it under Settings › Mirror photos.",
       "intro": "This salon can photograph your finished look on its LUX mirror, so it's in your LUX photos next time. Optional — unticked means no photos.",
       "howHandled": "How photos are handled",
+      "more": "About mirror photos",
       "training": "This salon takes part in LUX's AI improvement programme; you can opt in under Settings › Mirror photos."
     },
     "deposit": {
@@ -72,6 +76,7 @@
       "window_other": "Cancel or reschedule at least {{count}} hours before your appointment.",
       "noShowFee": "No-show fee: {{amount}}",
       "lateCancelFee": "Late-cancellation fee: {{amount}}",
+      "tickToContinue": "Tick the box to request your appointment.",
       "acknowledge": "I understand the cancellation policy and will arrive on time."
     },
     "validation": {
