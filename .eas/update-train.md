@@ -135,3 +135,8 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - 452e607 Book > Confirm: the required agreement comes first in a bold card, then the deposit, then the two optional choices (text messages, mirror photos) with the extra explanation folded behind a "more" line. The consent wording is unchanged. (R2.34)
 - 0f11064 Notifications: an expired booking request (deposit not paid in 24 hours) has its own icon.
 - 10e0106 Shared dialog kit kept in step with LUX Mirror (no visible change here).
+
+## 2026-12-19 — runtime 1.0.4 (since fc04023)
+
+- 7beddb7 Booking form: a new last step, "5. Send", is the only place a request is sent.
+- bab2055 Book > Filters: chip sections in a tall dialog with a narrow Reset / Done strip.
