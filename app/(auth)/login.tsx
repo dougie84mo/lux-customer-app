@@ -112,10 +112,10 @@ export default function Login() {
 </>
 }>
         <View style={styles.header}>
-          <Text variant="headlineMedium" style={{ fontWeight: '700' }}>
+          <Text variant="headlineMedium" style={styles.title}>
             {t('login.title')}
           </Text>
-          <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
+          <Text variant="bodyMedium" style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
             {isSignup ? t('login.subtitleSignUp') : t('login.subtitleSignIn')}
           </Text>
           {sessionEnded && (
@@ -272,6 +272,14 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: 24,
+  },
+  title: {
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  subtitle: {
+    marginTop: 4,
+    textAlign: 'center',
   },
   notice: {
     marginTop: 16,
