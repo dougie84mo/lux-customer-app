@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Keyboard, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Appbar,
@@ -8,8 +8,6 @@ import {
   Card,
   Chip,
   Divider,
-  List,
-  Modal,
   Portal,
   Searchbar,
   Snackbar,
@@ -21,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { NotificationBell } from '@/components/NotificationBell';
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { FormDialog, FormDialogActions, FormDialogScroll } from '@/components/form/FormDialog';
 import {
   BookableBusiness,
   useBookableBusinesses,
@@ -36,30 +35,59 @@ import { tMessage } from '@/lib/i18n';
 
 const TYPE_OPTIONS = BUSINESS_TYPES;
 
-// Section header with Select-all / Deselect-all, mirroring the business app's
-// Appointments filter modal.
-function FilterSectionHeader({
+// One section of the Filters dialog: its name with Select all / Clear beside
+// it, then the choices as wrapping chips. A chosen chip is filled and ticked,
+// the others are outlined, so a section of twenty choices is a few short rows.
+function FilterSection({
   title,
+  options,
+  selected,
+  label,
+  onToggle,
   onSelectAll,
-  onDeselectAll,
+  onClear,
 }: {
   title: string;
+  options: readonly string[];
+  selected: string[];
+  label: (value: string) => string;
+  onToggle: (value: string) => void;
   onSelectAll: () => void;
-  onDeselectAll: () => void;
+  onClear: () => void;
 }) {
   const { t } = useTranslation('discover');
   return (
-    <View style={styles.sectionHeader}>
-      <Text variant="titleSmall" style={{ fontWeight: '700' }}>
-        {title}
-      </Text>
-      <View style={styles.sectionHeaderActions}>
-        <Button compact onPress={onSelectAll}>
-          {t('search.selectAll')}
-        </Button>
-        <Button compact onPress={onDeselectAll}>
-          {t('search.clear')}
-        </Button>
+    <View>
+      <View style={styles.sectionHeader}>
+        <Text variant="titleMedium" style={styles.sectionTitle}>
+          {title}
+        </Text>
+        <View style={styles.sectionHeaderActions}>
+          <Button compact onPress={onSelectAll} disabled={selected.length === options.length}>
+            {t('search.selectAll')}
+          </Button>
+          <Button compact onPress={onClear} disabled={selected.length === 0}>
+            {t('search.clear')}
+          </Button>
+        </View>
+      </View>
+      <View style={styles.chips}>
+        {options.map((value) => {
+          const on = selected.includes(value);
+          return (
+            <Chip
+              key={value}
+              mode={on ? 'flat' : 'outlined'}
+              compact
+              selected={on}
+              showSelectedCheck={false}
+              icon={on ? 'check' : undefined}
+              onPress={() => onToggle(value)}
+            >
+              {label(value)}
+            </Chip>
+          );
+        })}
       </View>
     </View>
   );
@@ -183,7 +211,10 @@ function DiscoverScreen() {
         <Button
           mode={activeCount > 0 ? 'contained-tonal' : 'outlined'}
           icon="tune-variant"
-          onPress={() => setFiltersOpen(true)}
+          onPress={() => {
+            Keyboard.dismiss();
+            setFiltersOpen(true);
+          }}
         >
           {activeCount > 0 ? t('search.filtersCount', { count: activeCount }) : t('search.filters')}
         </Button>
@@ -231,81 +262,47 @@ function DiscoverScreen() {
         />
       )}
 
-      {/* Filter modal — sectioned, Select-all/Deselect-all, Reset/Done. */}
+      {/* Filters: a tall dialog. The title scrolls with the sections and
+          Reset / Done are a narrow strip under them. */}
       <Portal>
-        <Modal
-          visible={filtersOpen}
-          onDismiss={() => setFiltersOpen(false)}
-          contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.surface }]}
-        >
-          <View style={styles.modalHeader}>
-            <Text variant="titleLarge" style={{ fontWeight: '700' }}>
-              {t('search.filters')}
-            </Text>
-          </View>
-
-          <View style={styles.modalScroll}>
-            <FilterSectionHeader
+        <FormDialog visible={filtersOpen} onDismiss={() => setFiltersOpen(false)} tall>
+          <FormDialogScroll
+            title={activeCount > 0 ? t('search.filtersCount', { count: activeCount }) : t('search.filters')}
+            contentStyle={styles.filterContent}
+          >
+            <FilterSection
               title={t('search.businessType')}
+              options={TYPE_OPTIONS}
+              selected={typeFilter}
+              label={typeLabel}
+              onToggle={(type) => toggle(setTypeFilter, type)}
               onSelectAll={() => setTypeFilter([...TYPE_OPTIONS])}
-              onDeselectAll={() => setTypeFilter([])}
+              onClear={() => setTypeFilter([])}
             />
-            <View style={styles.typeChips}>
-              {TYPE_OPTIONS.map((type) => {
-                const on = typeFilter.includes(type);
-                return (
-                  <Chip
-                    key={type}
-                    selected={on}
-                    showSelectedOverlay
-                    showSelectedCheck={false}
-                    icon={on ? 'check' : undefined}
-                    onPress={() => toggle(setTypeFilter, type)}
-                  >
-                    {typeLabel(type)}
-                  </Chip>
-                );
-              })}
-            </View>
-
             {allCategories.length > 0 && (
               <>
-                <Divider style={styles.modalDivider} />
-                <FilterSectionHeader
+                <Divider />
+                <FilterSection
                   title={t('search.serviceCategory')}
+                  options={allCategories}
+                  selected={categoryFilter}
+                  label={categoryLabel}
+                  onToggle={(c) => toggle(setCategoryFilter, c)}
                   onSelectAll={() => setCategoryFilter([...allCategories])}
-                  onDeselectAll={() => setCategoryFilter([])}
+                  onClear={() => setCategoryFilter([])}
                 />
-                {allCategories.map((c) => {
-                  const on = categoryFilter.includes(c);
-                  return (
-                    <List.Item
-                      key={c}
-                      title={categoryLabel(c)}
-                      onPress={() => toggle(setCategoryFilter, c)}
-                      left={(p) => (
-                        <List.Icon
-                          {...p}
-                          icon={on ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                          color={on ? theme.colors.primary : undefined}
-                        />
-                      )}
-                    />
-                  );
-                })}
               </>
             )}
-          </View>
-
-          <View style={styles.modalActions}>
+          </FormDialogScroll>
+          <FormDialogActions>
             <Button onPress={resetFilters} disabled={activeCount === 0}>
               {t('search.reset')}
             </Button>
             <Button mode="contained" onPress={() => setFiltersOpen(false)}>
               {t('common:actions.done')}
             </Button>
-          </View>
-        </Modal>
+          </FormDialogActions>
+        </FormDialog>
       </Portal>
 
       <Snackbar visible={!!locError} onDismiss={clearLocation} duration={4000}>
@@ -322,28 +319,15 @@ const styles = StyleSheet.create({
   card: { marginBottom: 0 },
   cardRow: { flexDirection: 'row', alignItems: 'center' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  // Filter modal
-  modal: { margin: 20, borderRadius: 16, maxHeight: '80%', overflow: 'hidden' },
-  modalHeader: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 },
-  modalScroll: { paddingHorizontal: 8, paddingBottom: 8 },
-  modalDivider: { marginVertical: 8 },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 12,
-    paddingRight: 4,
-    marginTop: 4,
-  },
-  sectionHeaderActions: { flexDirection: 'row', alignItems: 'center' },
-  typeChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
+  // Filters dialog
+  // 16 at the sides, not the dialog's 24: one more chip fits on most rows.
+  filterContent: { gap: 12, paddingHorizontal: 16 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: { fontWeight: '700', flexShrink: 1 },
+  // The text buttons carry their own side padding: pulled out so "Clear" ends
+  // on the same edge as the chips.
+  sectionHeaderActions: { flexDirection: 'row', alignItems: 'center', marginRight: -8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 },
 });
 
 export default withScreenErrorBoundary(DiscoverScreen);
