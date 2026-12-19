@@ -79,6 +79,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // plain message. Still there -> the 401 was about something else and goes
 // through untouched. Auth's own requests are never inspected here, so the
 // check cannot call itself.
+//
+// A 401 only ever comes from an Edge Function while the access token is still
+// good, so a phone that never called one went on working for up to an hour
+// (seen 2026-12-19: 8 minutes of screens after the session was deleted). The
+// same check now also runs on its own while the app is open: see
+// checkSessionEnded below and useSessionWatch in lib/auth.tsx.
 const SESSION_CHECK_TIMEOUT_MS = 5000;
 let sessionCheck: Promise<boolean> | null = null;
 
@@ -86,7 +92,10 @@ async function checkSessionGone(): Promise<boolean> {
   try {
     const { data } = await supabase.auth.getSession();
     if (!data.session) return false; // not signed in: a 401 is the expected answer
-    const { error } = await supabase.auth.getUser();
+    // With the token passed in, supabase-js does not hold its auth lock for
+    // the length of the request, so a slow answer cannot queue every other
+    // call behind this one. Auth looks up the session the token names.
+    const { error } = await supabase.auth.getUser(data.session.access_token);
     if (!error) return false;
     const status = (error as { status?: number }).status;
     const gone =
@@ -111,6 +120,16 @@ function sessionIsGone(): Promise<boolean> {
     sessionCheck = check;
   }
   return sessionCheck;
+}
+
+/**
+ * Ask Auth now whether this phone's session still exists, and clear it here
+ * if it was ended on the server. True only when it was ended; offline, slow
+ * or signed out already all answer false and change nothing. Shares the one
+ * running check with the 401 path above.
+ */
+export function checkSessionEnded(): Promise<boolean> {
+  return sessionIsGone();
 }
 
 const sessionWatchingFetch: typeof fetch = async (input, init) => {

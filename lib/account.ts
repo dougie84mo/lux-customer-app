@@ -26,17 +26,20 @@ async function invokeError(error: unknown): Promise<Error> {
 
 export function useDeleteAccount() {
   return useMutation({
-    mutationFn: async (): Promise<{ ok: true }> => {
-      const { data, error } = await supabase.functions.invoke('delete-account', {
-        body: { confirm: 'DELETE' },
-      });
-      if (error) throw await invokeError(error);
-      return data as { ok: true };
-    },
-    // The server already revoked the sessions; a local sign-out clears the
-    // device without a network round-trip that would fail on a banned user.
-    onSuccess: async () => {
-      await expectedSignOut(() => supabase.auth.signOut({ scope: 'local' }));
-    },
+    // The server ends every session while it deletes the account, and the
+    // session watch (lib/auth.tsx) can notice that before this call returns.
+    // The whole call is a sign-out the person asked for, so none of it may
+    // show the "You were signed out" notice.
+    mutationFn: (): Promise<{ ok: true }> =>
+      expectedSignOut(async () => {
+        const { data, error } = await supabase.functions.invoke('delete-account', {
+          body: { confirm: 'DELETE' },
+        });
+        if (error) throw await invokeError(error);
+        // The sessions are already revoked; a local sign-out clears the device
+        // without a network round-trip that would fail on a banned user.
+        await supabase.auth.signOut({ scope: 'local' });
+        return data as { ok: true };
+      }),
   });
 }
