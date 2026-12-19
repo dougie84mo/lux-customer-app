@@ -9,7 +9,8 @@
       "service": "Servicio",
       "provider": "Estilista",
       "time": "Hora",
-      "confirm": "Confirmar"
+      "confirm": "Confirmar",
+      "send": "Enviar"
     },
     "stepLabel": "{{number}}. {{label}}",
     "notTaking": {
@@ -40,7 +41,8 @@
       "price": "Precio",
       "provider": "Estilista",
       "location": "Ubicación",
-      "when": "Cuándo"
+      "when": "Cuándo",
+      "notes": "Notas"
     },
     "notesLabel": "Notas (opcional)",
     "notesPlaceholder": "Algo que el salón deba saber",
@@ -65,10 +67,17 @@
     "deposit": {
       "title": "Depósito",
       "titleRequired": "Depósito obligatorio",
-      "required": "Este negocio requiere un depósito para reservar. Después de enviar la solicitud podrás pagarlo; se descuenta de tu saldo al pagar.",
-      "requiredWithAmount": "Este negocio requiere un depósito para reservar: {{amount}}. Después de enviar la solicitud podrás pagarlo; se descuenta de tu saldo al pagar.",
-      "optional": "Puedes asegurar tu lugar con un depósito. Después de enviar la solicitud podrás pagarlo; se descuenta de tu saldo al pagar.",
-      "optionalWithAmount": "Puedes asegurar tu lugar con un depósito: {{amount}}. Después de enviar la solicitud podrás pagarlo; se descuenta de tu saldo al pagar."
+      "required": "Este negocio requiere un depósito para reservar. Lo pagas en la página siguiente; se descuenta de tu saldo al pagar.",
+      "requiredWithAmount": "Este negocio requiere un depósito para reservar: {{amount}}. Lo pagas en la página siguiente; se descuenta de tu saldo al pagar.",
+      "optional": "Puedes asegurar tu lugar con un depósito. Puedes pagarlo en la página siguiente; se descuenta de tu saldo al pagar.",
+      "optionalWithAmount": "Puedes asegurar tu lugar con un depósito: {{amount}}. Puedes pagarlo en la página siguiente; se descuenta de tu saldo al pagar."
+    },
+    "send": {
+      "title": "Envía tu solicitud",
+      "nothingSentYet": "Todavía no se ha enviado nada a {{business}}.",
+      "unpaidNote": "Tu reserva no se confirma hasta que se pague el depósito. Si continúas sin pagar, puedes pagarlo desde Mis citas; una solicitud que siga sin pagarse después de 24 horas vence.",
+      "sendRequest": "Enviar solicitud",
+      "continueWithoutPaying": "Continuar sin pagar"
     },
     "policy": {
       "title": "Política de cancelación",
@@ -76,7 +85,7 @@
       "window_other": "Cancela o reprograma al menos {{count}} horas antes de tu cita.",
       "noShowFee": "Cargo por no presentarte: {{amount}}",
       "lateCancelFee": "Cargo por cancelación tardía: {{amount}}",
-      "tickToContinue": "Marca la casilla para solicitar tu cita.",
+      "tickToContinue": "Marca la casilla para continuar.",
       "acknowledge": "Entiendo la política de cancelación y llegaré a tiempo."
     },
     "validation": {
@@ -89,8 +98,7 @@
     },
     "smsFailed": "Cita reservada, pero no se pudieron activar los mensajes de texto.",
     "sendFailed": "No se pudo enviar tu solicitud",
-    "next": "Siguiente",
-    "requestAppointment": "Solicitar cita"
+    "next": "Siguiente"
   },
   "myBookings": {
     "title": "Mis citas",

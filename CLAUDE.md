@@ -141,7 +141,13 @@ read keyed off `auth.uid()`:
   `business_booking_policy_public`, `get_bookable_provider_profile`,
   `get_member_reviews` / `get_member_rating`.
 - **Book:** `request_booking` → `booking_requests` (PENDING; creates/links a
-  `customers` row by `user_id`). Availability: `available_slots` /
+  `customers` row by `user_id`). The form's last step, **Send**, is the only
+  place a request is sent ("4. Confirm" only continues to it). With a deposit
+  due at booking it offers Pay deposit / Prepay the full price / Continue
+  without paying: paying goes through `start_booking_draft` (`0309`, a request
+  the shop cannot see) + `create-deposit-intent`, and the server turns the
+  draft into the request when the payment lands; not paying is plain
+  `request_booking`. Leaving the step sends nothing. Availability: `available_slots` /
   `available_days` (+ `_any` variants) honouring schedules, capabilities,
   time-off, horizon, per-member interval/buffer.
 - **Manage:** `my_booking_requests` (+ `my_booking_outcomes`, `0287`: the

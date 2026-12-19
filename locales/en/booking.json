@@ -9,7 +9,8 @@
       "service": "Service",
       "provider": "Provider",
       "time": "Time",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "send": "Send"
     },
     "stepLabel": "{{number}}. {{label}}",
     "notTaking": {
@@ -40,7 +41,8 @@
       "price": "Price",
       "provider": "Provider",
       "location": "Location",
-      "when": "When"
+      "when": "When",
+      "notes": "Notes"
     },
     "notesLabel": "Notes (optional)",
     "notesPlaceholder": "Anything the salon should know",
@@ -65,10 +67,17 @@
     "deposit": {
       "title": "Deposit",
       "titleRequired": "Deposit required",
-      "required": "This business requires a deposit to book. After you send the request you'll be able to pay it; it comes off your balance at checkout.",
-      "requiredWithAmount": "This business requires a deposit to book — {{amount}}. After you send the request you'll be able to pay it; it comes off your balance at checkout.",
-      "optional": "You can secure your spot with a deposit. After you send the request you'll be able to pay it; it comes off your balance at checkout.",
-      "optionalWithAmount": "You can secure your spot with a deposit — {{amount}}. After you send the request you'll be able to pay it; it comes off your balance at checkout."
+      "required": "This business requires a deposit to book. You pay it on the next page; it comes off your balance at checkout.",
+      "requiredWithAmount": "This business requires a deposit to book — {{amount}}. You pay it on the next page; it comes off your balance at checkout.",
+      "optional": "You can secure your spot with a deposit. You can pay it on the next page; it comes off your balance at checkout.",
+      "optionalWithAmount": "You can secure your spot with a deposit — {{amount}}. You can pay it on the next page; it comes off your balance at checkout."
+    },
+    "send": {
+      "title": "Send your request",
+      "nothingSentYet": "Nothing has been sent to {{business}} yet.",
+      "unpaidNote": "Your booking is not confirmed until the deposit is paid. If you continue without paying, you can pay it from My bookings; a request still unpaid after 24 hours expires.",
+      "sendRequest": "Send request",
+      "continueWithoutPaying": "Continue without paying"
     },
     "policy": {
       "title": "Cancellation policy",
@@ -76,7 +85,7 @@
       "window_other": "Cancel or reschedule at least {{count}} hours before your appointment.",
       "noShowFee": "No-show fee: {{amount}}",
       "lateCancelFee": "Late-cancellation fee: {{amount}}",
-      "tickToContinue": "Tick the box to request your appointment.",
+      "tickToContinue": "Tick the box to continue.",
       "acknowledge": "I understand the cancellation policy and will arrive on time."
     },
     "validation": {
@@ -89,8 +98,7 @@
     },
     "smsFailed": "Booked, but text messages could not be turned on.",
     "sendFailed": "Could not send your request",
-    "next": "Next",
-    "requestAppointment": "Request appointment"
+    "next": "Next"
   },
   "myBookings": {
     "title": "My bookings",

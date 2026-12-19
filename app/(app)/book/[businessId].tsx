@@ -5,10 +5,12 @@ import {
   ActivityIndicator,
   Appbar,
   Avatar,
+  Banner,
   Button,
   Card,
   Checkbox,
   Chip,
+  Divider,
   Icon,
   Menu,
   Snackbar,
@@ -16,7 +18,8 @@ import {
   TextInput,
   useTheme,
 } from 'react-native-paper';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { useFormat } from '@/lib/format';
@@ -30,7 +33,10 @@ import {
   depositAppliesAtBooking,
   useBusinessBookingInfo,
   useRequestBooking,
+  useStartBookingDraft,
 } from '@/lib/booking';
+import { useDepositCheckout } from '@/lib/checkout';
+import { DepositMode, waitForSaleResolved } from '@/lib/payments';
 import {
   BOOKING_UNAVAILABLE_MESSAGE,
   bookingErrorMessage,
@@ -70,11 +76,18 @@ function hasPolicy(p: BookingPolicy): boolean {
 // customized per business (e.g. provider-first). The status strip at the top
 // lets the client jump back to any completed step to change an earlier choice;
 // forward jumps are gated on the in-between steps being complete.
-const STEPS = ['service', 'provider', 'time', 'confirm'] as const;
+//
+// The last step, Send, is the only place a request leaves the phone (Doug, hand
+// test R2.34, 2026-12-18): "4. Confirm" only continues to it. With a deposit it
+// offers to pay first; the shop hears about the request once, when the client
+// has finished this page, and never if they leave it.
+const STEPS = ['service', 'provider', 'time', 'confirm', 'send'] as const;
+const CONFIRM_STEP = 3;
+const SEND_STEP = 4;
 
 function BookScreen({ onBooked }: { onBooked: () => void }) {
   const theme = useTheme();
-  const { t, i18n } = useTranslation(['booking', 'common', 'inbox', 'photos']);
+  const { t, i18n } = useTranslation(['booking', 'common', 'inbox', 'photos', 'payments']);
   // Consent wording is versioned and carrier-reviewed, so it stays English;
   // other languages get a plain-language note above it.
   const consentInEnglishOnly = i18n.language !== 'en';
@@ -98,8 +111,15 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   const entitlement = bookingCheck.entitlement;
   const bizName = name ?? pub?.name; // params on deep-tap; RPC on a cold deep link
   const requestBooking = useRequestBooking();
+  const startDraft = useStartBookingDraft();
+  const { runDepositCheckout, processing, nativeAvailable } = useDepositCheckout();
+  const qc = useQueryClient();
 
-  const [step, setStep] = useState(0); // 0 Service · 1 Provider · 2 Time · 3 Confirm
+  const [step, setStep] = useState(0); // 0 Service · 1 Provider · 2 Time · 3 Confirm · 4 Send
+  // A payment made on the Send step: the card sheet through to the server's
+  // answer, then the "Deposit paid" card in place of the form.
+  const [paying, setPaying] = useState(false);
+  const [done, setDone] = useState<'paid' | 'finalizing' | null>(null);
   const [locationId, setLocationId] = useState<string | null>(null);
   // May be preselected when arriving from the business profile's service menu.
   const [serviceId, setServiceId] = useState<string | null>(initialServiceId ?? null);
@@ -192,15 +212,24 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   const depositApplies = depositAppliesAtBooking(info?.policy);
   const depositRequired = info?.policy?.deposit_required ?? false;
   const depositCents = depositAmountCents(info?.policy, selectedService?.price);
+  // "Prepay the full price instead" says nothing new when the deposit already
+  // is the full price.
+  const fullPriceCents = selectedService ? Math.round(selectedService.price * 100) : null;
+  const canPrepayFull = depositCents == null || fullPriceCents == null || depositCents < fullPriceCents;
+  const forfeitCancel = info?.policy?.deposit_forfeit_on_cancel;
+  const forfeitNoShow = info?.policy?.deposit_forfeit_on_no_show;
+  const busy = requestBooking.isPending || paying || processing;
 
   // Per-step completion drives both the Next button and which status tabs are
-  // reachable. Index matches STEPS: Service / Provider / Time / Confirm.
+  // reachable. Index matches STEPS: Service / Provider / Time / Confirm / Send
+  // (Send is the end of the form, so it is never "complete").
   const stepComplete = useMemo(
     () => [
       !!effectiveLocationId && !!serviceId,
       !!providerId,
       !!when,
       !needsAck || acknowledged,
+      false,
     ],
     [effectiveLocationId, serviceId, providerId, when, needsAck, acknowledged],
   );
@@ -209,9 +238,11 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   const canGoToStep = (target: number) =>
     target <= step || stepComplete.slice(0, target).every(Boolean);
   const goToStep = (target: number) => {
-    if (!canGoToStep(target)) return;
+    if (busy || !canGoToStep(target)) return;
     setValidationError(null);
-    setStep(target);
+    // Send opens only through Confirm's own checks.
+    if (target === SEND_STEP && step !== SEND_STEP) void onContinue();
+    else setStep(target);
   };
 
   // Switching the barber filter changes the provider context: reset provider +
@@ -232,65 +263,77 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     );
   };
 
-  const onSubmit = async () => {
+  // What the form holds, or null (with the reason shown) when something the
+  // Confirm step asks for is missing.
+  const readForm = () => {
     setValidationError(null);
-    if (!businessId) return;
-    if (!effectiveLocationId) return setValidationError(t('book.validation.location'));
-    if (!serviceId) return setValidationError(t('book.validation.service'));
-    if (!providerId) return setValidationError(t('book.validation.provider'));
-    if (!when) return setValidationError(t('book.validation.time'));
-    if (needsAck && !acknowledged) {
-      return setValidationError(t('book.validation.acknowledge'));
-    }
+    const fail = (message: string) => {
+      setValidationError(message);
+      return null;
+    };
+    if (!businessId) return null;
+    if (!effectiveLocationId) return fail(t('book.validation.location'));
+    if (!serviceId) return fail(t('book.validation.service'));
+    if (!providerId) return fail(t('book.validation.provider'));
+    if (!when) return fail(t('book.validation.time'));
+    if (needsAck && !acknowledged) return fail(t('book.validation.acknowledge'));
     if (smsPrompt === 'checkbox' && smsOptIn && !smsPhoneE164) {
-      return setValidationError(t('book.validation.smsPhone'));
+      return fail(t('book.validation.smsPhone'));
     }
+    return {
+      businessId,
+      locationId: effectiveLocationId,
+      serviceId,
+      requestedStart: when.toISOString(),
+      notes: notes || undefined,
+      // "Any available" → no preferred provider; staff assigns at confirm.
+      employeeId: anyProvider ? undefined : providerId,
+      photoConsent: consentPrompt === 'checkbox' && photoConsent,
+    };
+  };
+
+  // "4. Confirm" → Send. Nothing is sent here.
+  const onContinue = async () => {
+    if (!readForm()) return;
     // The entitlement check settled without an answer. Browsing stayed open on
-    // purpose, but we don't send a request we can't stand behind: ask once more,
-    // and stop here if the answer comes back no. If the retry fails too, fall
-    // through — the server is the authority and the catch below has the copy.
+    // purpose, but we don't offer to send a request we can't stand behind: ask
+    // once more, and stop here if the answer comes back no. If the retry fails
+    // too, fall through — the server is the authority and the send has the copy.
     if (entitlement === 'unknown') {
       const recheck = await bookingCheck.refetch();
       if (recheck.data === false) return setFeedback(tMessage(BOOKING_UNAVAILABLE_MESSAGE) ?? null);
     }
+    setStep(SEND_STEP);
+  };
+
+  // The text opt-in is its own record, made once the booking is in. It must
+  // not undo the booking if it fails — surface the error and carry on.
+  const recordSmsOptIn = async () => {
+    if (!(smsPrompt === 'checkbox' && smsOptIn && smsPhoneE164)) return;
     try {
-      const requestId = await requestBooking.mutateAsync({
-        businessId,
-        locationId: effectiveLocationId,
-        serviceId,
-        requestedStart: when.toISOString(),
-        notes: notes || undefined,
-        // "Any available" → no preferred provider; staff assigns at confirm.
-        employeeId: anyProvider ? undefined : providerId,
-        photoConsent: consentPrompt === 'checkbox' && photoConsent,
-      });
-      // The booking is in; the text opt-in is a separate record and must not
-      // undo it if it fails — surface the error and carry on.
-      if (smsPrompt === 'checkbox' && smsOptIn && smsPhoneE164) {
-        try {
-          await setSmsConsent.mutateAsync({ phoneE164: smsPhoneE164, on: true, source: 'booking_confirm' });
-        } catch (err: any) {
-          setFeedback(err?.message ?? t('book.smsFailed'));
-        }
-      }
-      // A deposit (timed to the request) → take it now against the new request.
-      if (depositApplies && requestId) {
-        router.replace({
-          pathname: '/(app)/pay/deposit/[requestId]',
-          params: {
-            requestId,
-            businessId,
-            businessName: bizName ?? '',
-            serviceName: selectedService?.name ?? '',
-            ...(depositCents != null ? { amountCents: String(depositCents) } : {}),
-            required: depositRequired ? '1' : '0',
-          },
-        });
-      } else {
-        router.replace('/(app)/my-bookings');
-      }
-      // The request is in: the next visit to this shop starts a new form.
-      onBooked();
+      await setSmsConsent.mutateAsync({ phoneE164: smsPhoneE164, on: true, source: 'booking_confirm' });
+    } catch (err: any) {
+      setFeedback(err?.message ?? t('book.smsFailed'));
+    }
+  };
+
+  // The booking is in: off to My bookings, and the next visit to this shop
+  // starts a new form.
+  const toBookings = () => {
+    router.replace('/(app)/my-bookings');
+    onBooked();
+  };
+
+  // "Send request" / "Continue without paying": the request goes to the shop
+  // now. With a required deposit it waits unpaid (My bookings › Pay deposit)
+  // and expires after 24 hours.
+  const onSend = async () => {
+    const form = readForm();
+    if (!form) return;
+    try {
+      await requestBooking.mutateAsync(form);
+      await recordSmsOptIn();
+      toBookings();
     } catch (err: any) {
       // 0120's trigger says "Add a seat to start taking bookings." — copy for the
       // salon owner, never for their client. Only that one rejection is
@@ -299,16 +342,109 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     }
   };
 
+  // "Pay deposit" / "Prepay the full price instead". A deposit is charged
+  // against a booking request, so a hidden draft of it is made first (0309):
+  // the shop cannot see it, and the server turns it into the request when the
+  // payment lands — which is when the shop is told, once, deposit included.
+  // Closing the card sheet sends nothing; each try makes its own draft and the
+  // server clears the unused ones.
+  const onPay = async (mode: DepositMode) => {
+    const form = readForm();
+    if (!form) return;
+    setPaying(true);
+    try {
+      const draftId = await startDraft.mutateAsync(form);
+      const result = await runDepositCheckout({
+        businessId: form.businessId,
+        bookingRequestId: draftId,
+        mode,
+        merchantName: bizName ?? 'LUX Booking',
+      });
+      if (result.status === 'canceled') return;
+      if (result.status === 'failed') {
+        setFeedback(tMessage(result.error) ?? t('payments:resolved.failed'));
+        return;
+      }
+      const resolved = result.saleId ? await waitForSaleResolved(result.saleId) : 'pending';
+      qc.invalidateQueries({ queryKey: ['my-receipts'] });
+      qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
+      qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
+      qc.invalidateQueries({ queryKey: ['my-photo-consents'] });
+      if (resolved === 'succeeded' || resolved === 'pending' || resolved === 'processing') {
+        await recordSmsOptIn();
+        setDone(resolved === 'succeeded' ? 'paid' : 'finalizing');
+      } else {
+        setFeedback(t(`payments:resolved.${resolved}`));
+      }
+    } catch (err: any) {
+      setFeedback(tMessage(bookingErrorMessage(err, t('book.sendFailed'))) ?? null);
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  // Left the screen with the "Deposit paid" card showing (a tab, the hardware
+  // back): that booking is finished, so the next visit starts a new form.
+  const finished = useRef(false);
+  useEffect(() => {
+    finished.current = done != null;
+  }, [done]);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        if (finished.current) onBooked();
+      },
+      [onBooked],
+    ),
+  );
+
   const goNext = () => {
     setValidationError(null);
-    if (step < STEPS.length - 1) setStep((s) => s + 1);
-    else onSubmit();
+    if (step < CONFIRM_STEP) setStep((s) => s + 1);
+    else if (step === CONFIRM_STEP) void onContinue();
+    else void onSend();
   };
   const goBack = () => {
     setValidationError(null);
-    if (step > 0) setStep((s) => s - 1);
+    if (done) toBookings();
+    else if (step > 0) setStep((s) => s - 1);
     else router.back();
   };
+
+  // The booking at a glance: on Confirm, and again on Send with the notes.
+  const summaryCard = (withNotes: boolean) => (
+    <Card mode="outlined" style={styles.review}>
+      <Card.Content>
+        <SummaryRow label={t('book.summary.service')} value={selectedService?.name ?? '—'} />
+        {selectedService ? (
+          <SummaryRow
+            label={t('book.summary.price')}
+            value={t('book.priceDuration', {
+              price: f.price(selectedService.price),
+              duration: f.duration(selectedService.duration),
+            })}
+          />
+        ) : null}
+        <SummaryRow
+          label={t('book.summary.provider')}
+          value={anyProvider ? t('book.anyAvailable') : selectedProvider?.name ?? '—'}
+        />
+        {selectedLocation ? (
+          <SummaryRow label={t('book.summary.location')} value={selectedLocation.name} />
+        ) : null}
+        <SummaryRow
+          label={t('book.summary.when')}
+          value={when ? f.date(when, 'weekdayDateTime') : '—'}
+        />
+        {withNotes && notes.trim() ? (
+          <SummaryRow label={t('book.summary.notes')} value={notes.trim()} />
+        ) : null}
+      </Card.Content>
+    </Card>
+  );
+
+  const bizLogo = avatarUrl(pub?.logo_url);
+  const bizDisplayName = bizName ?? t('payments:labels.theBusiness');
 
   // -- Selectable choice card (service / provider rows) ----------------------
   const ChoiceCard = ({
@@ -381,6 +517,50 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
             {t('book.notTaking.body', { business: bizName ?? t('book.notTaking.thisBusiness') })}
           </Text>
         </View>
+      ) : done ? (
+        <ScrollView contentContainerStyle={styles.scroll}>
+          <Card>
+            <Card.Content style={styles.doneContent}>
+              {done === 'paid' ? (
+                <>
+                  {bizLogo ? (
+                    <Avatar.Image size={72} source={{ uri: bizLogo }} />
+                  ) : (
+                    <Avatar.Text size={72} label={initialsOf(bizDisplayName)} />
+                  )}
+                  <View style={styles.paidBadgeRow}>
+                    <Avatar.Icon size={22} icon="check" color="#fff" style={styles.paidBadge} />
+                    <Text variant="titleMedium" style={styles.paidLabel}>
+                      {t('payments:labels.depositPaid')}
+                    </Text>
+                  </View>
+                  <Text variant="titleMedium" style={styles.doneTitle}>
+                    {t('payments:deposit.reservedWith', { business: bizDisplayName })}
+                  </Text>
+                  <Text variant="bodyMedium" style={styles.doneBody}>
+                    {t('payments:deposit.securedBody')}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <ActivityIndicator />
+                  <Text variant="titleMedium" style={styles.doneTitle}>
+                    {t('payments:deposit.finalizingTitle')}
+                  </Text>
+                  <Text
+                    variant="bodySmall"
+                    style={[styles.doneBody, { color: theme.colors.onSurfaceVariant }]}
+                  >
+                    {t('payments:deposit.finalizingBody')}
+                  </Text>
+                </>
+              )}
+              <Button mode="contained" style={styles.doneBtn} onPress={toBookings}>
+                {t('payments:deposit.viewBookings')}
+              </Button>
+            </Card.Content>
+          </Card>
+        </ScrollView>
       ) : (
         <FormScreen ios="kav"
           contentContainerStyle={styles.scroll}
@@ -400,7 +580,7 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                   icon={complete ? 'check' : undefined}
                   selected={active}
                   showSelectedCheck={false}
-                  disabled={!reachable}
+                  disabled={!reachable || busy}
                   onPress={() => goToStep(i)}
                   selectedColor={active ? theme.colors.onPrimary : undefined}
                   style={[styles.tab, active && { backgroundColor: theme.colors.primary }]}
@@ -415,17 +595,24 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
           }
           footer={
           <View style={[styles.footer, { borderTopColor: theme.colors.outlineVariant }]}>
-            <Button mode="text" onPress={goBack} disabled={requestBooking.isPending}>
+            <Button mode="text" onPress={goBack} disabled={busy}>
               {step === 0 ? t('common:actions.cancel') : t('common:actions.back')}
             </Button>
-            <Button
-              mode="contained"
-              onPress={goNext}
-              disabled={!canContinue || requestBooking.isPending}
-              loading={requestBooking.isPending}
-            >
-              {step === STEPS.length - 1 ? t('book.requestAppointment') : t('book.next')}
-            </Button>
+            {/* With a deposit, Send has its own buttons (pay, or continue without). */}
+            {step === SEND_STEP && depositApplies ? null : (
+              <Button
+                mode="contained"
+                onPress={goNext}
+                disabled={(step !== SEND_STEP && !canContinue) || busy}
+                loading={step === SEND_STEP && requestBooking.isPending}
+              >
+                {step === SEND_STEP
+                  ? t('book.send.sendRequest')
+                  : step === CONFIRM_STEP
+                    ? t('common:actions.continue')
+                    : t('book.next')}
+              </Button>
+            )}
           </View>
           }
         >
@@ -635,33 +822,9 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                   {t('book.confirmTitle')}
                 </Text>
 
-                <Card mode="outlined" style={styles.review}>
-                  <Card.Content>
-                    <SummaryRow label={t('book.summary.service')} value={selectedService?.name ?? '—'} />
-                    {selectedService ? (
-                      <SummaryRow
-                        label={t('book.summary.price')}
-                        value={t('book.priceDuration', {
-                          price: f.price(selectedService.price),
-                          duration: f.duration(selectedService.duration),
-                        })}
-                      />
-                    ) : null}
-                    <SummaryRow
-                      label={t('book.summary.provider')}
-                      value={anyProvider ? t('book.anyAvailable') : selectedProvider?.name ?? '—'}
-                    />
-                    {selectedLocation ? (
-                      <SummaryRow label={t('book.summary.location')} value={selectedLocation.name} />
-                    ) : null}
-                    <SummaryRow
-                      label={t('book.summary.when')}
-                      value={when ? f.date(when, 'weekdayDateTime') : '—'}
-                    />
-                  </Card.Content>
-                </Card>
+                {summaryCard(false)}
 
-                {/* Notes live on the final page now. */}
+                {/* Notes are typed here, on Confirm. */}
                 <TextInput
                   label={t('book.notesLabel')}
                   mode="outlined"
@@ -907,6 +1070,113 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
               </>
             ) : null}
 
+            {/* -------------------------------------------------- STEP 5 */}
+            {step === SEND_STEP ? (
+              <>
+                <Text variant="titleMedium" style={styles.stepTitle}>
+                  {t('book.send.title')}
+                </Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                  {t('book.send.nothingSentYet', { business: bizDisplayName })}
+                </Text>
+
+                {summaryCard(true)}
+
+                {depositApplies ? (
+                  <>
+                    <Card
+                      style={[styles.review, styles.mustCard, { borderColor: theme.colors.primary }]}
+                      mode="outlined"
+                    >
+                      <Card.Content>
+                        <Text variant="titleMedium" style={styles.depositHeading}>
+                          {depositRequired
+                            ? t('payments:deposit.headingRequired')
+                            : t('payments:deposit.headingSecure')}
+                        </Text>
+                        {depositCents != null ? (
+                          <>
+                            <Divider style={styles.depositDivider} />
+                            <View style={styles.lineRow}>
+                              <Text variant="titleMedium" style={styles.depositHeading}>
+                                {t('payments:labels.deposit')}
+                              </Text>
+                              <Text variant="titleMedium" style={styles.depositHeading}>
+                                {f.money(depositCents)}
+                              </Text>
+                            </View>
+                          </>
+                        ) : null}
+                        {depositRequired ? (
+                          <Text variant="bodyMedium" style={styles.unpaidNote}>
+                            {t('book.send.unpaidNote')}
+                          </Text>
+                        ) : null}
+                        <Text
+                          variant="bodySmall"
+                          style={[styles.depositNote, { color: theme.colors.onSurfaceVariant }]}
+                        >
+                          {t('payments:deposit.appliedNote')}
+                        </Text>
+                        {forfeitCancel !== undefined || forfeitNoShow !== undefined ? (
+                          <Text
+                            variant="bodySmall"
+                            style={[styles.depositNoteTight, { color: theme.colors.onSurfaceVariant }]}
+                          >
+                            {forfeitCancel && forfeitNoShow
+                              ? t('payments:deposit.forfeitBoth')
+                              : forfeitCancel
+                                ? t('payments:deposit.forfeitCancel')
+                                : forfeitNoShow
+                                  ? t('payments:deposit.forfeitNoShow')
+                                  : t('payments:deposit.refundedOnCancel')}
+                          </Text>
+                        ) : null}
+                      </Card.Content>
+                    </Card>
+
+                    {!nativeAvailable ? (
+                      <Banner visible icon="cellphone-arrow-down" style={styles.payBanner}>
+                        {t('payments:deposit.nativeMissing')}
+                      </Banner>
+                    ) : null}
+
+                    <Button
+                      mode="contained"
+                      icon="credit-card-outline"
+                      style={styles.payBtn}
+                      loading={paying || processing}
+                      disabled={busy || !nativeAvailable}
+                      onPress={() => onPay('deposit')}
+                    >
+                      {depositCents != null
+                        ? t('payments:deposit.payDepositAmount', { amount: f.money(depositCents) })
+                        : t('payments:deposit.payDeposit')}
+                    </Button>
+                    {canPrepayFull ? (
+                      <Button
+                        mode="text"
+                        style={styles.secondaryBtn}
+                        disabled={busy || !nativeAvailable}
+                        onPress={() => onPay('full')}
+                      >
+                        {t('payments:deposit.prepayFull')}
+                      </Button>
+                    ) : null}
+                    <Button
+                      mode="outlined"
+                      style={styles.secondaryBtn}
+                      loading={requestBooking.isPending}
+                      disabled={busy}
+                      onPress={onSend}
+                    >
+                      {t('book.send.continueWithoutPaying')}
+                    </Button>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+
             {validationError ? (
               <Text variant="bodySmall" style={{ color: theme.colors.error, marginTop: 12 }}>
                 {validationError}
@@ -1014,6 +1284,22 @@ const styles = StyleSheet.create({
   mustCard: { borderWidth: 2 },
   headTitle: { flex: 1, fontWeight: '700' },
   depositAmount: { fontWeight: '700' },
+  depositHeading: { fontWeight: '700' },
+  depositDivider: { marginVertical: 12 },
+  lineRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  unpaidNote: { marginTop: 12, fontWeight: '700' },
+  depositNote: { marginTop: 12 },
+  depositNoteTight: { marginTop: 6 },
+  payBanner: { marginTop: 12 },
+  payBtn: { marginTop: 16 },
+  secondaryBtn: { marginTop: 8 },
+  doneContent: { alignItems: 'center', paddingVertical: 16 },
+  paidBadgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  paidBadge: { backgroundColor: '#2e7d32' },
+  paidLabel: { color: '#2e7d32', fontWeight: '700', marginLeft: 6 },
+  doneTitle: { fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  doneBody: { marginTop: 6, textAlign: 'center' },
+  doneBtn: { marginTop: 16 },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   moreHead: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', paddingVertical: 6 },
   moreBody: { paddingBottom: 4, gap: 2 },

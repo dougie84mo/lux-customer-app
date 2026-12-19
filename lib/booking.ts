@@ -330,6 +330,46 @@ export function useRequestBooking() {
   });
 }
 
+// A hidden draft of the request (0309), made only so that a deposit can be
+// paid on the last page of the booking form: a deposit is charged against a
+// booking request, so one has to exist before the card sheet opens. The shop
+// cannot see it and it is not in My bookings. The server turns it into the
+// real request when the payment lands, and that is when the shop is told
+// (once). A draft whose payment never lands is removed by the server; an
+// unpaid request is still sent with useRequestBooking.
+export function useStartBookingDraft() {
+  return useMutation({
+    mutationFn: async (input: {
+      businessId: string;
+      locationId: string;
+      serviceId: string;
+      requestedStart: string; // ISO
+      notes?: string;
+      employeeId?: string;
+      photoConsent?: boolean;
+    }) => {
+      const args = {
+        p_business_id: input.businessId,
+        p_location_id: input.locationId,
+        p_service_id: input.serviceId,
+        p_requested_start: input.requestedStart,
+        p_notes: input.notes?.trim() || null,
+        p_employee_id: input.employeeId ?? null,
+        p_photo_consent: input.photoConsent === true,
+        p_photo_consent_version: PHOTO_CONSENT_VERSION,
+      };
+      const { data, error } = await supabase.rpc('start_booking_draft', args);
+      if (!error) return data as string; // request id
+      // A server without 0309 has no drafts: fall back to the request itself,
+      // which is what paying a deposit was charged against before.
+      if (error.code !== 'PGRST202') throw error;
+      const plain = await supabase.rpc('request_booking', args);
+      if (plain.error) throw plain.error;
+      return plain.data as string;
+    },
+  });
+}
+
 // Client reschedules their own request. If it's still PENDING this just moves
 // the requested time; if CONFIRMED, reschedule_booking_request (0032) moves the
 // linked appointment too (clash-guarded for its provider).

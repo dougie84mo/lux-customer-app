@@ -24,9 +24,9 @@ import { useTranslation } from 'react-i18next';
 import { tMessage } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
 
-// Deposit taken right after a booking request is created (deposit_timing =
-// at_request). The booking already exists; this secures it. Skipping is allowed
-// for optional deposits — the request stays on the books either way.
+// The deposit for a request that was sent without paying it (My bookings ›
+// Pay deposit). The request already exists; this secures it. Paying at booking
+// time happens on the booking form's own last step (book/[businessId].tsx).
 function DepositScreen() {
   const theme = useTheme();
   const qc = useQueryClient();
