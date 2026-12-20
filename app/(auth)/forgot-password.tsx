@@ -12,6 +12,7 @@ import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { holdAuthRedirect } from '@/lib/authRedirectHold';
 import { findTotpFactorId, isMfaRequiredError } from '@/lib/mfa';
+import { isSessionGoneError, passwordRefusalMessage } from '@/lib/passwordErrors';
 import { expectedSignOut } from '@/lib/sessionEnded';
 import { MfaCodeDialog } from '@/components/MfaCodeDialog';
 import { resetConfirmSchema, resetRequestSchema } from '@/lib/schemas';
@@ -26,8 +27,15 @@ type ConfirmField = 'token' | 'newPassword' | 'confirmPassword';
 // OTP-based password reset. Step 1 emails a numeric recovery code (length is
 // the Supabase "Email OTP length" setting, 6–10 digits); step 2
 // verifies it (which establishes a recovery session) and sets the new password.
-// Once the session exists the (auth) layout redirects to /(app), so a
-// successful reset lands the user signed in with their new password.
+// A successful reset lands the user in /(app), signed in with the new password.
+//
+// The recovery session exists from the moment the code is accepted, before
+// any password is saved. Until one is, it is only good on this screen: the
+// (auth) layout is held from moving on (lib/authRedirectHold.ts), a password
+// Auth will not take is explained under the field and can be tried again on
+// the same session (the code is used up by then), and every way off the
+// screen ends the session. No path leaves a person signed in on the old
+// password.
 export default function ForgotPassword() {
   const theme = useTheme();
   const { t } = useTranslation(['auth', 'common']);
@@ -73,23 +81,81 @@ export default function ForgotPassword() {
   const [mfaFactor, setMfaFactor] = useState<string | null>(null);
   const pendingPassword = useRef('');
 
-  // Never leave the hold set behind this screen (lib/authRedirectHold.ts).
-  useEffect(() => () => holdAuthRedirect(false), []);
+  // True from the code being accepted until the password is saved or the
+  // recovery session is ended. The ref is for the steps below and the way
+  // out; the state greys the code field, which has done its job.
+  const [codeAccepted, setCodeAccepted] = useState(false);
+  const recoveryOpen = useRef(false);
+  const setRecovery = (open: boolean) => {
+    recoveryOpen.current = open;
+    setCodeAccepted(open);
+  };
 
-  const endRecoverySession = () =>
-    expectedSignOut(() => supabase.auth.signOut({ scope: 'local' })).catch(() => {});
+  const working = useRef(false); // a reset step is running
+  const gone = useRef(false); // this screen was left
+
+  // Ends the recovery session, then lets the (auth) layout move again. In that
+  // order, or the layout would carry the person into the app first.
+  const endRecoverySession = async () => {
+    recoveryOpen.current = false;
+    await expectedSignOut(() => supabase.auth.signOut({ scope: 'local' })).catch(() => {});
+    holdAuthRedirect(false);
+    setCodeAccepted(false);
+  };
+
+  // Any way off this screen: never leave the hold set, and never leave the
+  // recovery session behind. A step still running does this itself when done.
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      if (working.current) return;
+      if (recoveryOpen.current) void endRecoverySession();
+      else holdAuthRedirect(false);
+    };
+  }, []);
+
+  const passwordSaved = () => {
+    setRecovery(false);
+    holdAuthRedirect(false);
+    router.replace('/(app)');
+  };
+
+  // Auth would not save the new password, or could not be reached. The person
+  // stays here with the reason under the field; the next try saves on the
+  // same session.
+  const passwordNotSaved = async (err: unknown) => {
+    let lost = isSessionGoneError(err);
+    if (!lost) {
+      const { data } = await supabase.auth
+        .getSession()
+        .catch(() => ({ data: { session: null } }));
+      lost = !data.session;
+    }
+    if (lost) {
+      // The session the code opened is gone: only a new code can go on.
+      await endRecoverySession();
+      setConfirm((s) => ({ ...s, token: '' }));
+      setConfirmErrors({ token: 'auth:forgot.codeInvalid' });
+      return;
+    }
+    setConfirmErrors({ newPassword: passwordRefusalMessage(err) });
+  };
 
   const finishResetAfterCode = async () => {
-    try {
-      const { error } = await supabase.auth.updateUser({ password: pendingPassword.current });
-      if (error) throw error;
-      router.replace('/(app)');
-    } catch (err: any) {
-      setFeedback(isMfaRequiredError(err) ? t('mfa.required') : (err?.message ?? t('forgot.resetFailed')));
-    } finally {
-      pendingPassword.current = '';
-      setMfaFactor(null);
-      holdAuthRedirect(false);
+    const password = pendingPassword.current;
+    pendingPassword.current = '';
+    const { error } = await supabase.auth
+      .updateUser({ password })
+      .catch((err: unknown) => ({ error: err }));
+    setMfaFactor(null);
+    if (!error) {
+      passwordSaved();
+    } else if (isMfaRequiredError(error)) {
+      await endRecoverySession();
+      setFeedback(t('mfa.required'));
+    } else {
+      await passwordNotSaved(error);
     }
   };
 
@@ -99,7 +165,6 @@ export default function ForgotPassword() {
     pendingPassword.current = '';
     setMfaFactor(null);
     await endRecoverySession();
-    holdAuthRedirect(false);
     setFeedback(t('mfa.notChanged'));
   };
 
@@ -120,29 +185,37 @@ export default function ForgotPassword() {
       return;
     }
     setSubmitting(true);
+    working.current = true;
     // Checking the code signs the person in, and the (auth) layout would move
     // on to the app before the new password is saved. Hold it until then.
     holdAuthRedirect(true);
-    let awaitingCode = false;
     try {
-      const { error: verifyError } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: parsed.data.token,
-        type: 'recovery',
-      });
-      if (verifyError) {
-        // Stored as a key like the Zod messages; rendered with tMessage.
-        setConfirmErrors({ token: 'auth:forgot.codeInvalid' });
-        return;
+      // A second try after a refused password: the code is already used and
+      // its session is still open, so go straight to saving.
+      if (!recoveryOpen.current) {
+        const { error: verifyError } = await supabase.auth.verifyOtp({
+          email: email.trim().toLowerCase(),
+          token: parsed.data.token,
+          type: 'recovery',
+        });
+        if (verifyError) {
+          // Stored as a key like the Zod messages; rendered with tMessage.
+          setConfirmErrors({ token: 'auth:forgot.codeInvalid' });
+          return;
+        }
+        setRecovery(true);
       }
       const { error: updateError } = await supabase.auth.updateUser({
         password: parsed.data.newPassword,
       });
-      if (updateError && isMfaRequiredError(updateError)) {
+      if (!updateError) {
+        passwordSaved();
+        return;
+      }
+      if (isMfaRequiredError(updateError)) {
         const factorId = await findTotpFactorId().catch(() => null);
         if (factorId) {
           pendingPassword.current = parsed.data.newPassword;
-          awaitingCode = true;
           setMfaFactor(factorId);
           return;
         }
@@ -151,14 +224,15 @@ export default function ForgotPassword() {
         setFeedback(t('mfa.required'));
         return;
       }
-      if (updateError) throw updateError;
-      // Session now exists → the (auth) layout redirects to /(app) once the
-      // hold is released below. Nudge it explicitly too.
-      router.replace('/(app)');
-    } catch (err: any) {
-      setFeedback(err?.message ?? t('forgot.resetFailed'));
+      await passwordNotSaved(updateError);
+    } catch (err) {
+      if (recoveryOpen.current) await passwordNotSaved(err);
+      else setFeedback(t('forgot.resetFailed'));
     } finally {
-      if (!awaitingCode) holdAuthRedirect(false);
+      working.current = false;
+      // Left while this ran: there is no screen to try again on.
+      if (gone.current && recoveryOpen.current) await endRecoverySession();
+      if (!recoveryOpen.current) holdAuthRedirect(false);
       setSubmitting(false);
     }
   };
@@ -221,6 +295,7 @@ export default function ForgotPassword() {
               value={confirm.token}
               onChangeText={(v) => setConfirm((s) => ({ ...s, token: v.replace(/\D/g, '') }))}
               error={!!confirmErrors.token}
+              disabled={codeAccepted}
             />
             <HelperText type="error" visible={!!confirmErrors.token}>
               {tMessage(confirmErrors.token)}
@@ -267,9 +342,11 @@ export default function ForgotPassword() {
             >
               {t('forgot.resetPassword')}
             </Button>
-            <Button mode="text" onPress={sendCode} disabled={submitting} style={styles.secondary}>
-              {t('forgot.resendCode')}
-            </Button>
+            {codeAccepted ? null : (
+              <Button mode="text" onPress={sendCode} disabled={submitting} style={styles.secondary}>
+                {t('forgot.resendCode')}
+              </Button>
+            )}
           </>
         )}
 

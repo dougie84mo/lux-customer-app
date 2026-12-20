@@ -22,6 +22,7 @@ import { getIdentities, linkGoogle, unlinkGoogle } from '@/lib/googleAuth';
 import { unlinkApple } from '@/lib/appleAuth';
 import { useDeleteAccount } from '@/lib/account';
 import { findTotpFactorId, isMfaRequiredError } from '@/lib/mfa';
+import { passwordRefusalMessage } from '@/lib/passwordErrors';
 import { MfaCodeDialog } from '@/components/MfaCodeDialog';
 import { FormScreen } from '@/components/form/FormScreen';
 import { FormDialog } from '@/components/form/FormDialog';
@@ -141,7 +142,10 @@ function SettingsAccountScreen() {
     try {
       await savePassword();
     } catch (err: any) {
-      setFeedback(isMfaRequiredError(err) ? t('auth:mfa.required') : (err?.message ?? t('signIn.passwordFailed')));
+      // A password Auth will not take is explained under the field
+      // (lib/passwordErrors.ts), where it stays while the person fixes it.
+      if (isMfaRequiredError(err)) setFeedback(t('auth:mfa.required'));
+      else setPwErrors({ newPassword: passwordRefusalMessage(err) });
     } finally {
       setMfaFactor(null);
     }
@@ -171,7 +175,7 @@ function SettingsAccountScreen() {
         if (factorId) setMfaFactor(factorId);
         else setFeedback(t('auth:mfa.required'));
       } else {
-        setFeedback(err?.message ?? t('signIn.passwordFailed'));
+        setPwErrors({ newPassword: passwordRefusalMessage(err) });
       }
     } finally {
       setPwSubmitting(false);
