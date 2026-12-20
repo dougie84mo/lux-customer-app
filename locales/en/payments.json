@@ -17,6 +17,7 @@
   },
   "kind": {
     "sale": "Payment",
+    "cash": "Paid at the shop",
     "deposit": "Deposit",
     "no_show_fee": "No-show fee",
     "late_cancel_fee": "Late-cancellation fee"

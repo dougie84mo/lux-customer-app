@@ -17,6 +17,7 @@
   },
   "kind": {
     "sale": "Pago",
+    "cash": "Pagado en el negocio",
     "deposit": "Depósito",
     "no_show_fee": "Cargo por no presentarte",
     "late_cancel_fee": "Cargo por cancelación tardía"

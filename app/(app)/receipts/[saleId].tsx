@@ -22,8 +22,10 @@ import { useFormat } from '@/lib/format';
 import { CHIP_TINT, withAlpha } from '@/lib/colorAlpha';
 
 // Sale kinds with a translated label (payments:kind.*). Unknowns fall back to
-// a title-cased version of the raw kind.
-const KNOWN_KINDS = ['sale', 'deposit', 'no_show_fee', 'late_cancel_fee'] as const;
+// a title-cased version of the raw kind. 'cash' is any payment the shop wrote
+// down as taken outside the app (cash or another processor, 0136), so its
+// label says where it was paid, not how.
+const KNOWN_KINDS = ['sale', 'cash', 'deposit', 'no_show_fee', 'late_cancel_fee'] as const;
 type KnownKind = (typeof KNOWN_KINDS)[number];
 const isKnownKind = (kind: string): kind is KnownKind => (KNOWN_KINDS as readonly string[]).includes(kind);
 
