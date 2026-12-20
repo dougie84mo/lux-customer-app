@@ -140,3 +140,13 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 
 - 7beddb7 Booking form: a new last step, "5. Send", is the only place a request is sent.
 - bab2055 Book > Filters: chip sections in a tall dialog with a narrow Reset / Done strip.
+
+## 2026-12-20 — runtime 1.0.4 (since 8230bc1)
+
+- ea842c1 Sign-in: the title and the line under it are centered.
+- bc6e9f7 Sign out right away when the session was ended on the server.
+- 35fabbf Update password, Reset password: ask for the authenticator code when needed.
+- b96cdcc Show / hide eye on every password field.
+- b8a4571 Reset password: stays on the screen when Auth refuses the new password.
+- 31bcfbc Receipts: a payment the shop recorded is labelled "Paid at the shop". (server half applied: 0310)
+- 6cd7208 Notifications > Email: the note no longer says receipts are always sent.
