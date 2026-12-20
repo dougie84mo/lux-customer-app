@@ -107,7 +107,7 @@
     "email": {
       "sectionLabel": "Email to {{email}}",
       "yourAddress": "your address",
-      "footnote": "Receipts and sign-in emails are always sent. We never email marketing to clients."
+      "footnote": "Sign-in emails are always sent. We never email marketing to clients."
     },
     "saveFailed": "Could not save"
   },

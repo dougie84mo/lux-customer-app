@@ -107,7 +107,7 @@
     "email": {
       "sectionLabel": "Correo a {{email}}",
       "yourAddress": "tu dirección",
-      "footnote": "Los recibos y los correos de inicio de sesión siempre se envían. Nunca enviamos correos de marketing a los clientes."
+      "footnote": "Los correos de inicio de sesión siempre se envían. Nunca enviamos correos de marketing a los clientes."
     },
     "saveFailed": "No se pudo guardar"
   },
