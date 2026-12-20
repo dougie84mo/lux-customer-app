@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   Button,
@@ -10,6 +10,10 @@ import {
 } from 'react-native-paper';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { holdAuthRedirect } from '@/lib/authRedirectHold';
+import { findTotpFactorId, isMfaRequiredError } from '@/lib/mfa';
+import { expectedSignOut } from '@/lib/sessionEnded';
+import { MfaCodeDialog } from '@/components/MfaCodeDialog';
 import { resetConfirmSchema, resetRequestSchema } from '@/lib/schemas';
 import { tMessage } from '@/lib/i18n';
 import { useTranslation } from 'react-i18next';
@@ -63,6 +67,41 @@ export default function ForgotPassword() {
     }
   };
 
+  // An account with two-step sign-in owes its authenticator code before Auth
+  // will save the new password (lib/mfa.ts). The password waits here meanwhile.
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
+  const pendingPassword = useRef('');
+
+  // Never leave the hold set behind this screen (lib/authRedirectHold.ts).
+  useEffect(() => () => holdAuthRedirect(false), []);
+
+  const endRecoverySession = () =>
+    expectedSignOut(() => supabase.auth.signOut({ scope: 'local' })).catch(() => {});
+
+  const finishResetAfterCode = async () => {
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pendingPassword.current });
+      if (error) throw error;
+      router.replace('/(app)');
+    } catch (err: any) {
+      setFeedback(isMfaRequiredError(err) ? t('mfa.required') : (err?.message ?? t('forgot.resetFailed')));
+    } finally {
+      pendingPassword.current = '';
+      setMfaFactor(null);
+      holdAuthRedirect(false);
+    }
+  };
+
+  // Backing out of the code prompt must not leave the person signed in by the
+  // reset code with the old password still in place.
+  const cancelCode = async () => {
+    pendingPassword.current = '';
+    setMfaFactor(null);
+    await endRecoverySession();
+    holdAuthRedirect(false);
+    setFeedback(t('mfa.notChanged'));
+  };
+
   const resetPassword = async () => {
     setConfirmErrors({});
     const parsed = resetConfirmSchema.safeParse({
@@ -80,6 +119,10 @@ export default function ForgotPassword() {
       return;
     }
     setSubmitting(true);
+    // Checking the code signs the person in, and the (auth) layout would move
+    // on to the app before the new password is saved. Hold it until then.
+    holdAuthRedirect(true);
+    let awaitingCode = false;
     try {
       const { error: verifyError } = await supabase.auth.verifyOtp({
         email: email.trim().toLowerCase(),
@@ -94,13 +137,27 @@ export default function ForgotPassword() {
       const { error: updateError } = await supabase.auth.updateUser({
         password: parsed.data.newPassword,
       });
+      if (updateError && isMfaRequiredError(updateError)) {
+        const factorId = await findTotpFactorId().catch(() => null);
+        if (factorId) {
+          pendingPassword.current = parsed.data.newPassword;
+          awaitingCode = true;
+          setMfaFactor(factorId);
+          return;
+        }
+        // No authenticator to ask for: the password cannot be changed here.
+        await endRecoverySession();
+        setFeedback(t('mfa.required'));
+        return;
+      }
       if (updateError) throw updateError;
-      // Session now exists → the (auth) layout redirects to /(app). Nudge it
-      // explicitly too in case the redirect hasn't fired yet.
+      // Session now exists → the (auth) layout redirects to /(app) once the
+      // hold is released below. Nudge it explicitly too.
       router.replace('/(app)');
     } catch (err: any) {
       setFeedback(err?.message ?? t('forgot.resetFailed'));
     } finally {
+      if (!awaitingCode) holdAuthRedirect(false);
       setSubmitting(false);
     }
   };
@@ -111,6 +168,7 @@ export default function ForgotPassword() {
 <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={5000}>
         {feedback ?? ''}
       </Snackbar>
+<MfaCodeDialog factorId={mfaFactor} onVerified={finishResetAfterCode} onCancel={cancelCode} />
 </>
 }>
         <View style={styles.header}>

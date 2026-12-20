@@ -21,6 +21,8 @@ import { changePasswordSchema } from '@/lib/schemas';
 import { getIdentities, linkGoogle, unlinkGoogle } from '@/lib/googleAuth';
 import { unlinkApple } from '@/lib/appleAuth';
 import { useDeleteAccount } from '@/lib/account';
+import { findTotpFactorId, isMfaRequiredError } from '@/lib/mfa';
+import { MfaCodeDialog } from '@/components/MfaCodeDialog';
 import { FormScreen } from '@/components/form/FormScreen';
 import { FormDialog } from '@/components/form/FormDialog';
 
@@ -30,7 +32,7 @@ type PasswordField = 'newPassword' | 'confirmPassword';
 // Split out of the settings hub 2026-09-13 to match the business app's layout.
 function SettingsAccountScreen() {
   const theme = useTheme();
-  const { t } = useTranslation(['account', 'common']);
+  const { t } = useTranslation(['account', 'auth', 'common']);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Account deletion (App Store 5.1.1(v) / Play data safety). Type-to-confirm;
@@ -123,6 +125,26 @@ function SettingsAccountScreen() {
   const [pwErrors, setPwErrors] = useState<Partial<Record<PasswordField, string>>>({});
   const [pwSubmitting, setPwSubmitting] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  // An account with two-step sign-in owes its authenticator code before Auth
+  // will change the password (lib/mfa.ts). Set = the code prompt is open.
+  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
+
+  const savePassword = async () => {
+    const { error } = await supabase.auth.updateUser({ password: pw.next });
+    if (error) throw error;
+    setPw({ next: '', confirm: '' });
+    setFeedback(t('signIn.passwordUpdated'));
+  };
+
+  const savePasswordAfterCode = async () => {
+    try {
+      await savePassword();
+    } catch (err: any) {
+      setFeedback(isMfaRequiredError(err) ? t('auth:mfa.required') : (err?.message ?? t('signIn.passwordFailed')));
+    } finally {
+      setMfaFactor(null);
+    }
+  };
 
   const onChangePassword = async () => {
     setPwErrors({});
@@ -141,12 +163,15 @@ function SettingsAccountScreen() {
     }
     setPwSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: pw.next });
-      if (error) throw error;
-      setPw({ next: '', confirm: '' });
-      setFeedback(t('signIn.passwordUpdated'));
+      await savePassword();
     } catch (err: any) {
-      setFeedback(err?.message ?? t('signIn.passwordFailed'));
+      if (isMfaRequiredError(err)) {
+        const factorId = await findTotpFactorId().catch(() => null);
+        if (factorId) setMfaFactor(factorId);
+        else setFeedback(t('auth:mfa.required'));
+      } else {
+        setFeedback(err?.message ?? t('signIn.passwordFailed'));
+      }
     } finally {
       setPwSubmitting(false);
     }
@@ -308,6 +333,15 @@ function SettingsAccountScreen() {
           </Dialog.Actions>
         </FormDialog>
       </Portal>
+
+      <MfaCodeDialog
+        factorId={mfaFactor}
+        onVerified={savePasswordAfterCode}
+        onCancel={() => {
+          setMfaFactor(null);
+          setFeedback(t('auth:mfa.notChanged'));
+        }}
+      />
 
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={2500}>
         {feedback ?? ''}
