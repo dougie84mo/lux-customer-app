@@ -25,6 +25,7 @@ import { findTotpFactorId, isMfaRequiredError } from '@/lib/mfa';
 import { MfaCodeDialog } from '@/components/MfaCodeDialog';
 import { FormScreen } from '@/components/form/FormScreen';
 import { FormDialog } from '@/components/form/FormDialog';
+import { passwordEye } from '@/components/form/passwordEye';
 
 type PasswordField = 'newPassword' | 'confirmPassword';
 
@@ -255,9 +256,7 @@ function SettingsAccountScreen() {
               value={pw.next}
               onChangeText={(v) => setPw((s) => ({ ...s, next: v }))}
               error={!!pwErrors.newPassword}
-              right={
-                <TextInput.Icon icon={showPw ? 'eye-off' : 'eye'} onPress={() => setShowPw((v) => !v)} />
-              }
+              right={passwordEye(showPw, () => setShowPw((v) => !v))}
             />
             <HelperText type="error" visible={!!pwErrors.newPassword}>
               {tMessage(pwErrors.newPassword)}
@@ -272,6 +271,7 @@ function SettingsAccountScreen() {
               value={pw.confirm}
               onChangeText={(v) => setPw((s) => ({ ...s, confirm: v }))}
               error={!!pwErrors.confirmPassword}
+              right={passwordEye(showPw, () => setShowPw((v) => !v))}
             />
             <HelperText type="error" visible={!!pwErrors.confirmPassword}>
               {tMessage(pwErrors.confirmPassword)}

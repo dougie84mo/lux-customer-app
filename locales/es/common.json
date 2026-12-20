@@ -8,11 +8,13 @@
     "delete": "Eliminar",
     "done": "Listo",
     "edit": "Editar",
+    "hidePassword": "Ocultar contraseña",
     "notNow": "Ahora no",
     "ok": "Aceptar",
     "remove": "Quitar",
     "retry": "Reintentar",
     "save": "Guardar",
+    "showPassword": "Mostrar contraseña",
     "tryAgain": "Intentar de nuevo"
   },
   "status": {

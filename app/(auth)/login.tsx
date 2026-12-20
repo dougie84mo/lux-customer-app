@@ -13,6 +13,7 @@ import { tMessage } from '@/lib/i18n';
 import { takeSessionEnded } from '@/lib/sessionEnded';
 import { useTranslation } from 'react-i18next';
 import { FormScreen } from '@/components/form/FormScreen';
+import { passwordEye } from '@/components/form/passwordEye';
 
 type Mode = 'signin' | 'signup';
 
@@ -25,6 +26,7 @@ export default function Login() {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [showPw, setShowPw] = useState(false);
   // The last session ended without the person asking (lib/sessionEnded.ts).
   const [sessionEnded, setSessionEnded] = useState(false);
 
@@ -192,11 +194,12 @@ export default function Login() {
                 autoCapitalize="none"
                 autoComplete={isSignup ? 'password-new' : 'password'}
                 textContentType={isSignup ? 'newPassword' : 'password'}
-                secureTextEntry
+                secureTextEntry={!showPw}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
                 error={!!fieldState.error}
+                right={passwordEye(showPw, () => setShowPw((v) => !v))}
               />
               <HelperText type="error" visible={!!fieldState.error}>
                 {tMessage(fieldState.error?.message)}

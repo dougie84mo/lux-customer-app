@@ -18,6 +18,7 @@ import { resetConfirmSchema, resetRequestSchema } from '@/lib/schemas';
 import { tMessage } from '@/lib/i18n';
 import { useTranslation } from 'react-i18next';
 import { FormScreen } from '@/components/form/FormScreen';
+import { passwordEye } from '@/components/form/passwordEye';
 
 type Step = 'request' | 'confirm';
 type ConfirmField = 'token' | 'newPassword' | 'confirmPassword';
@@ -235,12 +236,7 @@ export default function ForgotPassword() {
               value={confirm.next}
               onChangeText={(v) => setConfirm((s) => ({ ...s, next: v }))}
               error={!!confirmErrors.newPassword}
-              right={
-                <TextInput.Icon
-                  icon={showPw ? 'eye-off' : 'eye'}
-                  onPress={() => setShowPw((v) => !v)}
-                />
-              }
+              right={passwordEye(showPw, () => setShowPw((v) => !v))}
             />
             <HelperText type="error" visible={!!confirmErrors.newPassword}>
               {tMessage(confirmErrors.newPassword)}
@@ -256,6 +252,7 @@ export default function ForgotPassword() {
               value={confirm.confirmPw}
               onChangeText={(v) => setConfirm((s) => ({ ...s, confirmPw: v }))}
               error={!!confirmErrors.confirmPassword}
+              right={passwordEye(showPw, () => setShowPw((v) => !v))}
             />
             <HelperText type="error" visible={!!confirmErrors.confirmPassword}>
               {tMessage(confirmErrors.confirmPassword)}
