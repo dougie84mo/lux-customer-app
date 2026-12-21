@@ -57,6 +57,7 @@
     "appleDisconnected": "Apple disconnected",
     "appleFailed": "Could not disconnect Apple",
     "password": "Password",
+    "passwordDescription": "Set a new password",
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "updatePassword": "Update password",

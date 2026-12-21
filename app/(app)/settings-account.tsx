@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import {
   Appbar,
   Button,
   Dialog,
-  HelperText,
   List,
   Portal,
   Snackbar,
@@ -16,25 +15,18 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { tMessage } from '@/lib/i18n';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
-import { supabase } from '@/lib/supabase';
-import { changePasswordSchema } from '@/lib/schemas';
 import { getIdentities, linkGoogle, unlinkGoogle } from '@/lib/googleAuth';
 import { unlinkApple } from '@/lib/appleAuth';
 import { useDeleteAccount } from '@/lib/account';
-import { findTotpFactorId, isMfaRequiredError } from '@/lib/mfa';
-import { passwordRefusalMessage } from '@/lib/passwordErrors';
-import { MfaCodeDialog } from '@/components/MfaCodeDialog';
 import { FormScreen } from '@/components/form/FormScreen';
 import { FormDialog } from '@/components/form/FormDialog';
-import { passwordEye } from '@/components/form/passwordEye';
 
-type PasswordField = 'newPassword' | 'confirmPassword';
-
-// Settings › Account & sign-in — connected accounts, password, delete account.
+// Settings › Account & sign-in — profile, password (each its own page),
+// connected accounts, delete account.
 // Split out of the settings hub 2026-09-13 to match the business app's layout.
 function SettingsAccountScreen() {
   const theme = useTheme();
-  const { t } = useTranslation(['account', 'auth', 'common']);
+  const { t } = useTranslation(['account', 'common']);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Account deletion (App Store 5.1.1(v) / Play data safety). Type-to-confirm;
@@ -120,68 +112,6 @@ function SettingsAccountScreen() {
     }
   };
 
-  // Password change. Plain state to match this screen's lightweight form
-  // style; validated with the shared Zod schema. Current-password
-  // verification stays disabled (see changePasswordSchema).
-  const [pw, setPw] = useState({ next: '', confirm: '' });
-  const [pwErrors, setPwErrors] = useState<Partial<Record<PasswordField, string>>>({});
-  const [pwSubmitting, setPwSubmitting] = useState(false);
-  const [showPw, setShowPw] = useState(false);
-  // An account with two-step sign-in owes its authenticator code before Auth
-  // will change the password (lib/mfa.ts). Set = the code prompt is open.
-  const [mfaFactor, setMfaFactor] = useState<string | null>(null);
-
-  const savePassword = async () => {
-    const { error } = await supabase.auth.updateUser({ password: pw.next });
-    if (error) throw error;
-    setPw({ next: '', confirm: '' });
-    setFeedback(t('signIn.passwordUpdated'));
-  };
-
-  const savePasswordAfterCode = async () => {
-    try {
-      await savePassword();
-    } catch (err: any) {
-      // A password Auth will not take is explained under the field
-      // (lib/passwordErrors.ts), where it stays while the person fixes it.
-      if (isMfaRequiredError(err)) setFeedback(t('auth:mfa.required'));
-      else setPwErrors({ newPassword: passwordRefusalMessage(err) });
-    } finally {
-      setMfaFactor(null);
-    }
-  };
-
-  const onChangePassword = async () => {
-    setPwErrors({});
-    const parsed = changePasswordSchema.safeParse({
-      newPassword: pw.next,
-      confirmPassword: pw.confirm,
-    });
-    if (!parsed.success) {
-      const next: Partial<Record<PasswordField, string>> = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0] as PasswordField;
-        if (!next[key]) next[key] = issue.message;
-      }
-      setPwErrors(next);
-      return;
-    }
-    setPwSubmitting(true);
-    try {
-      await savePassword();
-    } catch (err: any) {
-      if (isMfaRequiredError(err)) {
-        const factorId = await findTotpFactorId().catch(() => null);
-        if (factorId) setMfaFactor(factorId);
-        else setFeedback(t('auth:mfa.required'));
-      } else {
-        setPwErrors({ newPassword: passwordRefusalMessage(err) });
-      }
-    } finally {
-      setPwSubmitting(false);
-    }
-  };
-
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <Appbar.Header mode="small" elevated>
@@ -199,6 +129,14 @@ function SettingsAccountScreen() {
             left={(p) => <List.Icon {...p} icon="account-circle-outline" />}
             right={(p) => <List.Icon {...p} icon="chevron-right" />}
             onPress={() => router.push('/(app)/profile')}
+          />
+          {/* The password form is its own page (settings-password). */}
+          <List.Item
+            title={t('signIn.password')}
+            description={t('signIn.passwordDescription')}
+            left={(p) => <List.Icon {...p} icon="lock-outline" />}
+            right={(p) => <List.Icon {...p} icon="chevron-right" />}
+            onPress={() => router.push('/(app)/settings-password')}
           />
         </List.Section>
 
@@ -244,52 +182,6 @@ function SettingsAccountScreen() {
               ) : null
             }
           />
-        </List.Section>
-
-        {/* Password */}
-        <List.Section>
-          <List.Subheader>{t('signIn.password')}</List.Subheader>
-          <View style={styles.form}>
-            <TextInput
-              label={t('signIn.newPassword')}
-              mode="outlined"
-              autoCapitalize="none"
-              autoComplete="password-new"
-              textContentType="newPassword"
-              secureTextEntry={!showPw}
-              value={pw.next}
-              onChangeText={(v) => setPw((s) => ({ ...s, next: v }))}
-              error={!!pwErrors.newPassword}
-              right={passwordEye(showPw, () => setShowPw((v) => !v))}
-            />
-            <HelperText type="error" visible={!!pwErrors.newPassword}>
-              {tMessage(pwErrors.newPassword)}
-            </HelperText>
-            <TextInput
-              label={t('signIn.confirmPassword')}
-              mode="outlined"
-              autoCapitalize="none"
-              autoComplete="password-new"
-              textContentType="newPassword"
-              secureTextEntry={!showPw}
-              value={pw.confirm}
-              onChangeText={(v) => setPw((s) => ({ ...s, confirm: v }))}
-              error={!!pwErrors.confirmPassword}
-              right={passwordEye(showPw, () => setShowPw((v) => !v))}
-            />
-            <HelperText type="error" visible={!!pwErrors.confirmPassword}>
-              {tMessage(pwErrors.confirmPassword)}
-            </HelperText>
-            <Button
-              mode="contained"
-              style={{ marginTop: 4, alignSelf: 'flex-start' }}
-              disabled={pwSubmitting}
-              loading={pwSubmitting}
-              onPress={onChangePassword}
-            >
-              {t('signIn.updatePassword')}
-            </Button>
-          </View>
         </List.Section>
 
         {/* Danger zone */}
@@ -338,24 +230,11 @@ function SettingsAccountScreen() {
         </FormDialog>
       </Portal>
 
-      <MfaCodeDialog
-        factorId={mfaFactor}
-        onVerified={savePasswordAfterCode}
-        onCancel={() => {
-          setMfaFactor(null);
-          setFeedback(t('auth:mfa.notChanged'));
-        }}
-      />
-
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={2500}>
         {feedback ?? ''}
       </Snackbar>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  form: { paddingHorizontal: 16 },
-});
 
 export default withScreenErrorBoundary(SettingsAccountScreen);
