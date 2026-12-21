@@ -150,3 +150,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - b8a4571 Reset password: stays on the screen when Auth refuses the new password.
 - 31bcfbc Receipts: a payment the shop recorded is labelled "Paid at the shop". (server half applied: 0310)
 - 6cd7208 Notifications > Email: the note no longer says receipts are always sent.
+
+## 2026-12-20 (2) — runtime 1.0.4 (since 1fade59): R6 refinement, seats and plans
+
+- 28df373 Support request: shows its state; header subtitles that never drew are dropped.
