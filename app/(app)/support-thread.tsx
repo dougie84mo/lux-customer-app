@@ -4,6 +4,7 @@ import { ActivityIndicator, Appbar, Button, HelperText, IconButton, Text, TextIn
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { HeaderNote } from '@/components/HeaderNote';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { useFormat } from '@/lib/format';
@@ -110,11 +111,10 @@ function SupportThreadScreen() {
     <View style={[styles.flex, { backgroundColor: theme.colors.background }]}>
       <Appbar.Header mode="small" elevated>
         <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content
-          title={title}
-          subtitle={data ? t(`support.requests.state.${data.state}`) : undefined}
-        />
+        <Appbar.Content title={title} />
       </Appbar.Header>
+
+      {data ? <HeaderNote>{t(`support.requests.state.${data.state}`)}</HeaderNote> : null}
 
       <FormScreen ios="kav" plain>
         {thread.isLoading ? (

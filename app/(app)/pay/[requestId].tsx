@@ -234,7 +234,7 @@ function PayScreen() {
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <Appbar.Header mode="small" elevated>
         <Appbar.BackAction onPress={() => router.back()} />
-        <Appbar.Content title={t('pay.title')} subtitle={typeof businessName === 'string' ? businessName : undefined} />
+        <Appbar.Content title={t('pay.title')} />
       </Appbar.Header>
 
       {loading ? (

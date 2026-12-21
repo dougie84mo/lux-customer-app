@@ -93,7 +93,7 @@ function DepositScreen() {
       <Appbar.Header mode="small" elevated>
         {/* No back: the booking request is already placed; exit goes to Bookings. */}
         <Appbar.Action icon="close" onPress={toBookings} />
-        <Appbar.Content title={required ? t('deposit.titleRequired') : t('deposit.titleSecure')} subtitle={businessName} />
+        <Appbar.Content title={required ? t('deposit.titleRequired') : t('deposit.titleSecure')} />
       </Appbar.Header>
 
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
