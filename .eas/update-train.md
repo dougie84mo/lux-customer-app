@@ -159,3 +159,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 
 - a41430a Password: its own page under Account & sign-in.
 - 1dde7d2 HeaderNote: optional link at the end of the line (kept identical to the business app).
+
+## 2026-12-21 (2) — runtime 1.0.4 (since 8f58548): R4–R7 follow-ups (12/21 late)
+
+- b52675e Password page: the result is a line above the button.
