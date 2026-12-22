@@ -154,3 +154,8 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-20 (2) — runtime 1.0.4 (since 1fade59): R6 refinement, seats and plans
 
 - 28df373 Support request: shows its state; header subtitles that never drew are dropped.
+
+## 2026-12-21 — runtime 1.0.4 (since 3c5e863): R4–R7 refinement fixes (12/21)
+
+- a41430a Password: its own page under Account & sign-in.
+- 1dde7d2 HeaderNote: optional link at the end of the line (kept identical to the business app).
