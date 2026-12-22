@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Appbar, Button, HelperText, Snackbar, TextInput, useTheme } from 'react-native-paper';
+import { Keyboard, StyleSheet, View } from 'react-native';
+import { Appbar, Button, HelperText, Icon, Text, TextInput, useTheme } from 'react-native-paper';
 import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { tMessage } from '@/lib/i18n';
@@ -15,6 +15,16 @@ import { passwordEye } from '@/components/form/passwordEye';
 
 type PasswordField = 'newPassword' | 'confirmPassword';
 
+// What the page says about the last attempt, in a line above the button. It
+// used to be a snackbar at the bottom of the screen, which the keyboard
+// covered: the password changed and nothing visible said so (R4.28).
+type Outcome = { kind: 'done' | 'problem'; text: string };
+
+// "It worked" green for a light and a dark screen (the business app's status
+// palette, lib/theme.ts `positive`; written out so this page stays the same
+// file in both apps).
+const DONE_COLOR = { light: '#2f7a4a', dark: '#6ec38c' };
+
 // Account & sign-in › Password — set a new password while signed in.
 //
 // Its own page since 2026-12-20 (Doug, hand test R4): the form used to sit in
@@ -28,8 +38,9 @@ type PasswordField = 'newPassword' | 'confirmPassword';
 // Copied, not packaged: keep identical in app/ and customer-app/.
 function SettingsPasswordScreen() {
   const theme = useTheme();
+  const doneColor = theme.dark ? DONE_COLOR.dark : DONE_COLOR.light;
   const { t } = useTranslation(['account', 'auth', 'common']);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   // Plain state, validated with the shared Zod schema. Current-password
   // verification stays disabled (see changePasswordSchema).
@@ -49,7 +60,7 @@ function SettingsPasswordScreen() {
         setPwErrors({});
         setShowPw(false);
         setMfaFactor(null);
-        setFeedback(null);
+        setOutcome(null);
       },
       [],
     ),
@@ -60,7 +71,9 @@ function SettingsPasswordScreen() {
     if (error) throw error;
     setPw({ next: '', confirm: '' });
     setShowPw(false);
-    setFeedback(t('signIn.passwordUpdated'));
+    // Keyboard away first, so the line below is on screen when it appears.
+    Keyboard.dismiss();
+    setOutcome({ kind: 'done', text: t('signIn.passwordUpdatedOthersOut') });
   };
 
   const savePasswordAfterCode = async () => {
@@ -69,7 +82,7 @@ function SettingsPasswordScreen() {
     } catch (err: any) {
       // A password Auth will not take is explained under the field
       // (lib/passwordErrors.ts), where it stays while the person fixes it.
-      if (isMfaRequiredError(err)) setFeedback(t('auth:mfa.required'));
+      if (isMfaRequiredError(err)) setOutcome({ kind: 'problem', text: t('auth:mfa.required') });
       else setPwErrors({ newPassword: passwordRefusalMessage(err) });
     } finally {
       setMfaFactor(null);
@@ -78,6 +91,7 @@ function SettingsPasswordScreen() {
 
   const onChangePassword = async () => {
     setPwErrors({});
+    setOutcome(null);
     const parsed = changePasswordSchema.safeParse({
       newPassword: pw.next,
       confirmPassword: pw.confirm,
@@ -98,7 +112,7 @@ function SettingsPasswordScreen() {
       if (isMfaRequiredError(err)) {
         const factorId = await findTotpFactorId().catch(() => null);
         if (factorId) setMfaFactor(factorId);
-        else setFeedback(t('auth:mfa.required'));
+        else setOutcome({ kind: 'problem', text: t('auth:mfa.required') });
       } else {
         setPwErrors({ newPassword: passwordRefusalMessage(err) });
       }
@@ -145,6 +159,24 @@ function SettingsPasswordScreen() {
         <HelperText type="error" visible={!!pwErrors.confirmPassword}>
           {tMessage(pwErrors.confirmPassword)}
         </HelperText>
+        {outcome && (
+          <View style={styles.outcome} accessibilityLiveRegion="polite">
+            <Icon
+              source={outcome.kind === 'done' ? 'check-circle' : 'alert-circle'}
+              size={20}
+              color={outcome.kind === 'done' ? doneColor : theme.colors.error}
+            />
+            <Text
+              variant="bodyMedium"
+              style={[
+                styles.outcomeText,
+                { color: outcome.kind === 'done' ? doneColor : theme.colors.error },
+              ]}
+            >
+              {outcome.text}
+            </Text>
+          </View>
+        )}
         <Button
           mode="contained"
           style={styles.submit}
@@ -161,13 +193,9 @@ function SettingsPasswordScreen() {
         onVerified={savePasswordAfterCode}
         onCancel={() => {
           setMfaFactor(null);
-          setFeedback(t('auth:mfa.notChanged'));
+          setOutcome({ kind: 'problem', text: t('auth:mfa.notChanged') });
         }}
       />
-
-      <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={2500}>
-        {feedback ?? ''}
-      </Snackbar>
     </View>
   );
 }
@@ -175,6 +203,8 @@ function SettingsPasswordScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   form: { paddingHorizontal: 16, paddingVertical: 16 },
+  outcome: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 12 },
+  outcomeText: { flex: 1 },
   submit: { marginTop: 4, alignSelf: 'flex-start' },
 });
 

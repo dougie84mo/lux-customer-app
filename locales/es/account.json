@@ -62,6 +62,7 @@
     "confirmPassword": "Confirma la contraseña nueva",
     "updatePassword": "Actualizar contraseña",
     "passwordUpdated": "Contraseña actualizada",
+    "passwordUpdatedOthersOut": "Contraseña actualizada. Se cerró la sesión de esta cuenta en los demás teléfonos.",
     "passwordFailed": "No se pudo actualizar la contraseña",
     "dangerZone": "Zona de peligro",
     "deleteAccount": "Eliminar cuenta",

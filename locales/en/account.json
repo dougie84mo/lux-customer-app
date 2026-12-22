@@ -62,6 +62,7 @@
     "confirmPassword": "Confirm new password",
     "updatePassword": "Update password",
     "passwordUpdated": "Password updated",
+    "passwordUpdatedOthersOut": "Password updated. Other phones signed in to this account have been signed out.",
     "passwordFailed": "Could not update password",
     "dangerZone": "Danger zone",
     "deleteAccount": "Delete account",
