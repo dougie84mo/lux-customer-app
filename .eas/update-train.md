@@ -163,3 +163,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-21 (2) — runtime 1.0.4 (since 8f58548): R4–R7 follow-ups (12/21 late)
 
 - b52675e Password page: the result is a line above the button.
+
+## 2026-12-22 — runtime 1.0.4 (since aefce56): R4 and R7 fixes (12/22)
+
+- 1a17fbd Google sign-in: always asks which account to use.
