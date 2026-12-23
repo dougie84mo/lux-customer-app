@@ -37,6 +37,13 @@ async function setPostOAuthRoute(route: string): Promise<void> {
 // covers this path.
 const redirectTo = Linking.createURL('google-auth');
 
+// Always show Google's "Choose an account" page. Without it Google reuses the
+// account the phone's browser is still signed in to, so a person who signed
+// out of this app could never sign in, or link, as anyone else (R4, Doug,
+// 12/22). Signing out here does not sign them out of Google, and should not.
+// Supabase Auth hands extra query parameters on to Google.
+const GOOGLE_QUERY = { prompt: 'select_account' };
+
 // PKCE redirect → Supabase session. supabase-js stored the code verifier during
 // signInWithOAuth/linkIdentity; here we exchange the returned ?code= for a session.
 async function completeFromRedirectUrl(url: string): Promise<void> {
@@ -68,7 +75,7 @@ export async function signInWithGoogle(): Promise<boolean> {
   await setPostOAuthRoute('/(app)');
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo, skipBrowserRedirect: true },
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: GOOGLE_QUERY },
   });
   if (error) throw error;
   if (!data?.url) throw new Error('auth:errors.googleStartFailed');
@@ -83,7 +90,7 @@ export async function linkGoogle(): Promise<boolean> {
   await setPostOAuthRoute('/(app)/settings-account');
   const { data, error } = await supabase.auth.linkIdentity({
     provider: 'google',
-    options: { redirectTo, skipBrowserRedirect: true },
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: GOOGLE_QUERY },
   });
   if (error) throw error;
   if (!data?.url) throw new Error('auth:errors.googleLinkStartFailed');
