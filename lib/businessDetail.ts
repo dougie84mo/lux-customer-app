@@ -31,6 +31,24 @@ export function useBusinessPublic(businessId?: string) {
   });
 }
 
+// The business's website, when it has one (business_website_public, 0316). A
+// read of its own: business_public keeps its columns for the installed apps
+// and the website. Any failure reads as "no website", so the shop page is
+// never held up by it.
+export function useBusinessWebsite(businessId?: string) {
+  return useQuery({
+    queryKey: ['business-website', businessId],
+    enabled: !!businessId,
+    queryFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.rpc('business_website_public', {
+        p_business_id: businessId!,
+      });
+      if (error) return null;
+      return typeof data === 'string' && data.trim() ? data.trim() : null;
+    },
+  });
+}
+
 // Whether this business's plan lets it take NEW bookings (migration 0120's
 // business_booking_enabled, surfaced to the client by 0126).
 //

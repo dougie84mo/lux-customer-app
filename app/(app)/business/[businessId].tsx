@@ -25,7 +25,13 @@ import { BookingPolicy, BookingService, useBusinessBookingInfo } from '@/lib/boo
 import { BookableProvider, useBookableProviders } from '@/lib/schedules';
 import { BusinessReview, useBusinessReviews, useMemberRating } from '@/lib/reviews';
 import { useLoyaltyProgram, useMyLoyalty } from '@/lib/loyalty';
-import { useBusinessBookingEnabled, useBusinessPublic } from '@/lib/businessDetail';
+import {
+  useBusinessBookingEnabled,
+  useBusinessPublic,
+  useBusinessWebsite,
+} from '@/lib/businessDetail';
+import { websiteHref } from '@/lib/website';
+import * as Linking from 'expo-linking';
 import { portfolioImageUrl, useBusinessPortfolio } from '@/lib/portfolio';
 import { BusinessProduct, useBusinessProducts } from '@/lib/products';
 import { ProductCard, ProductSheet } from '@/components/ProductCard';
@@ -150,6 +156,9 @@ function BusinessProfileScreen() {
   const { data: loyalty } = useLoyaltyProgram(businessId);
   const { data: myLoyalty } = useMyLoyalty(businessId);
   const { data: pub } = useBusinessPublic(businessId);
+  // Shown as the owner typed it; opened as http(s) only (lib/website.ts).
+  const { data: website } = useBusinessWebsite(businessId);
+  const websiteLink = websiteHref(website);
   // 0120/0126: a business on a Mirror-only plan is not bookable through LUX.
   // Discovery already filters these out, but this screen is still reachable
   // from a saved favorite, a deep link, or a QR code — and it paints its header
@@ -493,6 +502,24 @@ function BusinessProfileScreen() {
                         </View>
                       );
                     })}
+                    {website && websiteLink ? (
+                      <Pressable
+                        onPress={() => Linking.openURL(websiteLink).catch(() => {})}
+                        accessibilityRole="link"
+                        accessibilityLabel={t('business.openWebsite', { website })}
+                        hitSlop={8}
+                        style={[styles.contactLine, styles.websiteLine]}
+                      >
+                        <Icon source="web" size={14} color={theme.colors.primary} />
+                        <Text
+                          variant="bodySmall"
+                          numberOfLines={2}
+                          style={[styles.contactText, styles.websiteText, { color: theme.colors.primary }]}
+                        >
+                          {website}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                   </Card.Content>
                 </Card>
               ) : (
@@ -746,6 +773,8 @@ const styles = StyleSheet.create({
   policyLine: { marginTop: 4 },
   contactLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
   contactText: { flex: 1 },
+  websiteLine: { marginTop: 12 },
+  websiteText: { textDecorationLine: 'underline' },
   reviewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   reviewFilter: { gap: 8, paddingVertical: 12, paddingRight: 8 },
   filterChip: { marginRight: 0 },

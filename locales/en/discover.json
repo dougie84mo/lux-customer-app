@@ -70,6 +70,7 @@
     "locations_one": "Location",
     "locations_other": "{{count}} locations",
     "noLocations": "No location details yet.",
+    "openWebsite": "Open website: {{website}}",
     "team": "Team",
     "policy": {
       "title": "Cancellation policy",
