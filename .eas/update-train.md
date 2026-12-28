@@ -167,3 +167,7 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-22 — runtime 1.0.4 (since aefce56): R4 and R7 fixes (12/22)
 
 - 1a17fbd Google sign-in: always asks which account to use.
+
+## 2026-12-28 — runtime 1.0.4 (since 96944f8): Shop website 12/28
+
+- 1cc024f Shop page shows the business website as a link when the shop has one. Needs migration 0316.
