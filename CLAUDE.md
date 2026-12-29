@@ -170,7 +170,17 @@ read keyed off `auth.uid()`:
   review sheet accept it.
 - **Pay:** `create-payment-intent` / `create-deposit-intent` Edge Functions →
   Payment Sheet → webhook-confirmed `paid`; receipts and deposit-applied views
-  are RPCs/realtime. Deposit-at-booking and no-show fees are **not built** —
+  are RPCs/realtime. **Service fee (build V4):** a shop can have the client
+  pay a fee on card payments (`businesses.fee_payer`). The app never works
+  the fee out: `usePaymentQuote` / `useDepositQuote` ask the same two
+  functions with `quote_only`, the screen shows that line and total, and
+  paying sends the total it showed (`quotedAmountCents` →
+  `shows_service_fee` + `quoted_amount_cents`); the server charges the fee
+  only then and answers `payments:errors.amountChanged` if the total moved.
+  No quote = no fee shown and none charged. Receipts add the fee from
+  `my_sale_fees` (`0321`); it is not in `gross_cents`. These screens must not
+  reach phones before the server that knows `quote_only` is deployed: an
+  older function would treat a quote as a real charge request. Deposit-at-booking and no-show fees are **not built** —
   they wait on the card-on-file slice in the business app
   (`../app/prompts/PAYMENTS.md` §5 — the business-app side shipped `create-deposit-intent` / `charge-offsession-fee`; the customer UI for them is what remains).
 - **After:** `submit_review` (verified bookings only), loyalty punch-card

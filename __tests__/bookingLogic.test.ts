@@ -751,3 +751,31 @@ describe('shopPhotosAsk', () => {
     ).toBe(false);
   });
 });
+
+describe('Service fee on the pay screen (build V4)', () => {
+  const { shownServiceFeeCents, payTotalCents } = require('../lib/bookingLogic');
+
+  it('shows the fee the server quoted', () => {
+    expect(shownServiceFeeCents({ amountCents: 3669, serviceFeeCents: 169 })).toBe(169);
+  });
+
+  it('shows no fee without a quote, or with a zero or broken one', () => {
+    expect(shownServiceFeeCents(null)).toBe(0);
+    expect(shownServiceFeeCents(undefined)).toBe(0);
+    expect(shownServiceFeeCents({ amountCents: 3500, serviceFeeCents: 0 })).toBe(0);
+    expect(shownServiceFeeCents({ amountCents: 3500, serviceFeeCents: -5 })).toBe(0);
+    expect(shownServiceFeeCents({ amountCents: 3500, serviceFeeCents: Number.NaN })).toBe(0);
+  });
+
+  it('adds the fee to the balance and the tip', () => {
+    expect(payTotalCents(3500, 0, 0, 169)).toBe(3669);
+    expect(payTotalCents(3500, 0, 700, 169)).toBe(4369);
+    // A $10 deposit was paid: the balance is $25 and the fee is the quote for it.
+    expect(payTotalCents(3500, 1000, 0, 135)).toBe(2635);
+    expect(payTotalCents(3500, 0, 0, 0)).toBe(3500);
+  });
+
+  it('a tip after a full prepay carries no fee, so the total is the tip', () => {
+    expect(payTotalCents(3500, 3500, 500, 0)).toBe(500);
+  });
+});

@@ -38,9 +38,10 @@ import {
   useStartBookingDraft,
 } from '@/lib/booking';
 import { useDepositCheckout } from '@/lib/checkout';
-import { DepositMode, waitForSaleResolved } from '@/lib/payments';
+import { DepositMode, useDepositQuote, waitForSaleResolved } from '@/lib/payments';
 import {
   BOOKING_UNAVAILABLE_MESSAGE,
+  shownServiceFeeCents,
   bookingErrorMessage,
   photoConsentPrompt,
   shopEmailStartsOn,
@@ -254,6 +255,23 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   // is the full price.
   const fullPriceCents = selectedService ? Math.round(selectedService.price * 100) : null;
   const canPrepayFull = depositCents == null || fullPriceCents == null || depositCents < fullPriceCents;
+  // The Service fee on the deposit and on a full prepay, when this shop has
+  // the client pay one (build V4). The server's figures; with no quote no fee
+  // is shown and none is charged.
+  const depositQuote = useDepositQuote({
+    businessId: typeof businessId === 'string' ? businessId : undefined,
+    serviceId: selectedService?.id,
+    mode: 'deposit',
+    enabled: depositApplies,
+  });
+  const fullQuote = useDepositQuote({
+    businessId: typeof businessId === 'string' ? businessId : undefined,
+    serviceId: selectedService?.id,
+    mode: 'full',
+    enabled: depositApplies && canPrepayFull,
+  });
+  const depositFeeCents = shownServiceFeeCents(depositQuote.data);
+  const fullFeeCents = shownServiceFeeCents(fullQuote.data);
   const forfeitCancel = info?.policy?.deposit_forfeit_on_cancel;
   const forfeitNoShow = info?.policy?.deposit_forfeit_on_no_show;
   const busy = requestBooking.isPending || paying || processing;
@@ -451,11 +469,16 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
         businessId: form.businessId,
         bookingRequestId: draftId,
         mode,
+        // Only with a quote on screen: this is what lets the fee be charged.
+        quotedAmountCents: (mode === 'full' ? fullQuote.data : depositQuote.data)?.amountCents,
         merchantName: bizName ?? 'LUX Booking',
       });
       if (result.status === 'canceled') return;
       if (result.status === 'failed') {
         setFeedback(tMessage(result.error) ?? t('payments:resolved.failed'));
+        // The usual reason is a total that moved: show the new one.
+        depositQuote.refetch();
+        fullQuote.refetch();
         return;
       }
       const resolved = result.saleId ? await waitForSaleResolved(result.saleId) : 'pending';
@@ -1219,6 +1242,22 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                                 {f.money(depositCents)}
                               </Text>
                             </View>
+                            {depositFeeCents > 0 && depositQuote.data ? (
+                              <>
+                                <View style={styles.lineRow}>
+                                  <Text variant="bodyMedium">{t('payments:labels.serviceFee')}</Text>
+                                  <Text variant="bodyMedium">{f.money(depositFeeCents)}</Text>
+                                </View>
+                                <View style={styles.lineRow}>
+                                  <Text variant="titleMedium" style={styles.depositHeading}>
+                                    {t('payments:labels.total')}
+                                  </Text>
+                                  <Text variant="titleMedium" style={styles.depositHeading}>
+                                    {f.money(depositQuote.data.amountCents)}
+                                  </Text>
+                                </View>
+                              </>
+                            ) : null}
                           </>
                         ) : null}
                         {depositRequired ? (
@@ -1232,6 +1271,14 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                         >
                           {t('payments:deposit.appliedNote')}
                         </Text>
+                        {depositFeeCents > 0 || fullFeeCents > 0 ? (
+                          <Text
+                            variant="bodySmall"
+                            style={[styles.depositNoteTight, { color: theme.colors.onSurfaceVariant }]}
+                          >
+                            {t('payments:pay.serviceFeeNote')}
+                          </Text>
+                        ) : null}
                         {forfeitCancel !== undefined || forfeitNoShow !== undefined ? (
                           <Text
                             variant="bodySmall"
@@ -1260,21 +1307,25 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                       icon="credit-card-outline"
                       style={styles.payBtn}
                       loading={paying || processing}
-                      disabled={busy || !nativeAvailable}
+                      disabled={busy || !nativeAvailable || depositQuote.isFetching}
                       onPress={() => onPay('deposit')}
                     >
-                      {depositCents != null
-                        ? t('payments:deposit.payDepositAmount', { amount: f.money(depositCents) })
-                        : t('payments:deposit.payDeposit')}
+                      {depositQuote.data && depositFeeCents > 0
+                        ? t('payments:deposit.payDepositAmount', { amount: f.money(depositQuote.data.amountCents) })
+                        : depositCents != null
+                          ? t('payments:deposit.payDepositAmount', { amount: f.money(depositCents) })
+                          : t('payments:deposit.payDeposit')}
                     </Button>
                     {canPrepayFull ? (
                       <Button
                         mode="text"
                         style={styles.secondaryBtn}
-                        disabled={busy || !nativeAvailable}
+                        disabled={busy || !nativeAvailable || fullQuote.isFetching}
                         onPress={() => onPay('full')}
                       >
-                        {t('payments:deposit.prepayFull')}
+                        {fullQuote.data && fullFeeCents > 0
+                          ? t('payments:deposit.prepayFullWithFee', { amount: f.money(fullQuote.data.amountCents) })
+                          : t('payments:deposit.prepayFull')}
                       </Button>
                     ) : null}
                     <Button

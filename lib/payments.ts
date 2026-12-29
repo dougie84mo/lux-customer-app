@@ -43,7 +43,97 @@ export type CreatePaymentIntentInput = {
   businessId: string;
   appointmentId: string;
   tipCents?: number;
+  // The total this screen showed, WITH the Service fee (build V4). Sent only
+  // when the screen had the server's quote: it tells the server the fee was
+  // shown (so it may be charged), and the server refuses with
+  // `payments:errors.amountChanged` if the total is no longer that. Left out,
+  // the charge is the price alone.
+  quotedAmountCents?: number;
 };
+
+// What the server would charge, from the same code that charges
+// (`quote_only`). Null when there is nothing to show: the call failed or the
+// server did not answer with a quote.
+export type PaymentQuote = {
+  amountCents: number;
+  serviceFeeCents: number;
+  feePayer: 'client' | 'split' | 'business';
+};
+
+function asQuote(data: unknown): PaymentQuote | null {
+  const d = data as { quote?: boolean; amount_cents?: number; service_fee_cents?: number; fee_payer?: string } | null;
+  if (!d || d.quote !== true || typeof d.amount_cents !== 'number') return null;
+  return {
+    amountCents: d.amount_cents,
+    serviceFeeCents: typeof d.service_fee_cents === 'number' ? d.service_fee_cents : 0,
+    feePayer: d.fee_payer === 'client' || d.fee_payer === 'split' ? d.fee_payer : 'business',
+  };
+}
+
+// The Service fee for paying one of MY appointments. Quoted with no tip: a
+// tip never carries the fee, so one quote holds whatever tip is picked.
+export function usePaymentQuote(input: {
+  businessId: string | undefined;
+  appointmentId: string | undefined;
+  enabled?: boolean;
+}) {
+  return useQuery({
+    queryKey: ['payment-quote', input.businessId, input.appointmentId],
+    enabled: !!input.businessId && !!input.appointmentId && (input.enabled ?? true),
+    staleTime: 0,
+    retry: false,
+    queryFn: async (): Promise<PaymentQuote | null> => {
+      const { data, error } = await supabase.functions.invoke('create-payment-intent', {
+        body: {
+          business_id: input.businessId,
+          appointment_id: input.appointmentId,
+          tip_cents: 0,
+          quote_only: true,
+          shows_service_fee: true,
+        },
+      });
+      // No quote is not an error here: the screen shows no fee and pays the
+      // price alone, and a real problem surfaces when the client taps Pay.
+      if (error) return null;
+      return asQuote(data);
+    },
+  });
+}
+
+// The same for a deposit or full prepay: by service on the booking step,
+// before any request exists, or by request when the deposit is paid later
+// from My bookings.
+export function useDepositQuote(input: {
+  businessId: string | undefined;
+  serviceId?: string | undefined;
+  bookingRequestId?: string | undefined;
+  mode: 'deposit' | 'full';
+  enabled?: boolean;
+}) {
+  const target = input.bookingRequestId
+    ? { booking_request_id: input.bookingRequestId }
+    : { service_id: input.serviceId };
+  return useQuery({
+    queryKey: ['deposit-quote', input.businessId, input.bookingRequestId ?? input.serviceId, input.mode],
+    enabled:
+      !!input.businessId && (!!input.bookingRequestId || !!input.serviceId) && (input.enabled ?? true),
+    staleTime: 0,
+    retry: false,
+    queryFn: async (): Promise<PaymentQuote | null> => {
+      const { data, error } = await supabase.functions.invoke('create-deposit-intent', {
+        body: {
+          business_id: input.businessId,
+          ...target,
+          mode: input.mode,
+          quote_only: true,
+          shows_service_fee: true,
+        },
+      });
+      if (error) return null;
+      return asQuote(data);
+    },
+  });
+}
 
 // Every intent-creating function also echoes the test/live mode the server
 // resolved for the business and the matching publishable key (0163), so the
@@ -68,6 +158,9 @@ export function useCreatePaymentIntent() {
           business_id: input.businessId,
           appointment_id: input.appointmentId,
           tip_cents: input.tipCents ?? 0,
+          ...(typeof input.quotedAmountCents === 'number'
+            ? { shows_service_fee: true, quoted_amount_cents: input.quotedAmountCents }
+            : {}),
         },
       });
       if (error) throw await invokeError(error);
@@ -97,12 +190,18 @@ export function useCreateDepositIntent() {
       businessId: string;
       bookingRequestId: string;
       mode: DepositMode;
+      // The total the booking step showed, with the Service fee. See
+      // CreatePaymentIntentInput.quotedAmountCents.
+      quotedAmountCents?: number;
     }): Promise<CreateIntentResponse> => {
       const { data, error } = await supabase.functions.invoke('create-deposit-intent', {
         body: {
           business_id: input.businessId,
           booking_request_id: input.bookingRequestId,
           mode: input.mode,
+          ...(typeof input.quotedAmountCents === 'number'
+            ? { shows_service_fee: true, quoted_amount_cents: input.quotedAmountCents }
+            : {}),
         },
       });
       if (error) throw await invokeError(error);
@@ -184,12 +283,27 @@ export type MyAppointmentSale = {
 // booking_requests, and resolve names through the public RPCs (the client isn't
 // a member, so it can't read businesses/services directly).
 // ============================================================================
+// The Service fee I paid on my own sales (my_sale_fees, 0321): it is in the
+// amount charged and not in gross_cents, so a receipt adds it. A failed read
+// leaves the receipts without the line rather than without the receipts.
+async function fetchMySaleFees(saleId: string | null): Promise<Map<string, number>> {
+  const fees = new Map<string, number>();
+  const { data, error } = await supabase.rpc('my_sale_fees', { p_sale_id: saleId });
+  if (error) return fees;
+  for (const r of (data ?? []) as { sale_id: string; service_fee_cents: number | null }[]) {
+    if (r.sale_id && (r.service_fee_cents ?? 0) > 0) fees.set(r.sale_id, r.service_fee_cents as number);
+  }
+  return fees;
+}
+
 export type Receipt = {
   id: string;
   kind: string; // 'sale' | 'deposit' | 'no_show_fee' | 'late_cancel_fee' | …
   status: SaleStatus;
   gross_cents: number;
   tip_cents: number;
+  // What I paid on top of the price for paying by card (build V4); 0 = none.
+  service_fee_cents: number;
   currency: string;
   created_at: string;
   businessName: string | null;
@@ -214,6 +328,7 @@ export function useMyReceipts() {
         created_at: string;
       }[];
       if (rows.length === 0) return [];
+      const fees = await fetchMySaleFees(null);
 
       // appointment → service_id, via my own booking_requests (RLS select-own).
       const apptIds = [...new Set(rows.map((r) => r.appointment_id).filter(Boolean))] as string[];
@@ -256,6 +371,7 @@ export function useMyReceipts() {
           status: r.status,
           gross_cents: r.gross_cents,
           tip_cents: r.tip_cents,
+          service_fee_cents: fees.get(r.id) ?? 0,
           currency: r.currency,
           created_at: r.created_at,
           businessName: bizName.get(r.business_id) ?? null,
@@ -283,6 +399,8 @@ export type ReceiptDetail = {
   // without retail (see receiptBreakdown in lib/productsLogic.ts).
   retail_cents: number;
   tax_cents: number;
+  // What I paid on top of the price for paying by card (build V4); 0 = none.
+  service_fee_cents: number;
   processing_fee_cents: number;
   platform_fee_cents: number;
   currency: string;
@@ -358,6 +476,7 @@ export function useReceiptDetail(saleId: string | undefined) {
         tip_cents: s.tip_cents,
         retail_cents: s.retail_cents ?? 0,
         tax_cents: s.tax_cents ?? 0,
+        service_fee_cents: (await fetchMySaleFees(s.id)).get(s.id) ?? 0,
         processing_fee_cents: s.processing_fee_cents ?? 0,
         platform_fee_cents: s.platform_fee_cents ?? 0,
         currency: s.currency,

@@ -281,6 +281,35 @@ export function paymentBalanceCents(
   return Math.max(0, priceCents - depositCents) + tipCents;
 }
 
+// --- Service fee (build V4) -----------------------------------------------
+//
+// A shop can have the client pay a Service fee on a card payment. The amount
+// is the SERVER's (the charge functions' quote); the app never works it out.
+// No quote (still loading, the call failed, an older server) means no fee is
+// shown, and then none is charged: the app only tells the server it shows the
+// fee when it has a quote to show.
+
+export type ServiceFeeQuote = {
+  // What the card would be charged for the request that was quoted.
+  amountCents: number;
+  serviceFeeCents: number;
+};
+
+export function shownServiceFeeCents(quote: ServiceFeeQuote | null | undefined): number {
+  const fee = quote?.serviceFeeCents;
+  return typeof fee === 'number' && Number.isFinite(fee) && fee > 0 ? Math.round(fee) : 0;
+}
+
+// The total on the pay screen: the balance, the tip and the Service fee.
+export function payTotalCents(
+  priceCents: number,
+  depositCents: number,
+  tipCents: number,
+  serviceFeeCents: number,
+): number {
+  return paymentBalanceCents(priceCents, depositCents, tipCents) + Math.max(0, serviceFeeCents);
+}
+
 // --- Text messages (0174) -------------------------------------------------
 
 // Normalise what a person types into a US/Canada mobile number in E.164 form,

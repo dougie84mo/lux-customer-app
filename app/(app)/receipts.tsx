@@ -46,7 +46,7 @@ function ReceiptsScreen() {
   const { refreshing, onRefresh } = useManualRefresh(refetch);
 
   const renderItem = ({ item }: { item: Receipt }) => {
-    const total = item.gross_cents + item.tip_cents;
+    const total = item.gross_cents + item.tip_cents + item.service_fee_cents;
     const status = statusMeta(item.status);
     return (
       <Card

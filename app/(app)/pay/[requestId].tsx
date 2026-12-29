@@ -20,8 +20,8 @@ import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SelectableChip } from '@/components/SelectableChip';
 import { supabase } from '@/lib/supabase';
 import { useAppointmentCheckout } from '@/lib/checkout';
-import { useMyAppointmentSale, useMyDepositApplied, waitForSaleResolved } from '@/lib/payments';
-import { paymentBalanceCents } from '@/lib/bookingLogic';
+import { useMyAppointmentSale, useMyDepositApplied, usePaymentQuote, waitForSaleResolved } from '@/lib/payments';
+import { payTotalCents, shownServiceFeeCents } from '@/lib/bookingLogic';
 import { useBusinessPublic } from '@/lib/businessDetail';
 import { useBarberProfile } from '@/lib/barberProfile';
 import { avatarUrl, initialsOf } from '@/lib/avatars';
@@ -197,7 +197,11 @@ function PayScreen() {
   // A prior deposit is auto-applied by the edge function, so the client only owes
   // the balance (never below zero) plus any tip.
   const depositCents = depositApplied.data ?? 0;
-  const totalCents = paymentBalanceCents(priceCents, depositCents, tipCents);
+  // The Service fee, when this shop has the client pay one (build V4). It is
+  // the server's figure; with no quote none is shown and none is charged.
+  const feeQuote = usePaymentQuote({ businessId, appointmentId });
+  const serviceFeeCents = shownServiceFeeCents(feeQuote.data);
+  const totalCents = payTotalCents(priceCents, depositCents, tipCents, serviceFeeCents);
   const serviceName = ctx.data?.serviceName ?? serviceNameParam ?? t('labels.appointment');
   const alreadyPaid = existingSale.data?.status === 'succeeded';
 
@@ -207,11 +211,16 @@ function PayScreen() {
       businessId: ctx.data.businessId,
       appointmentId,
       tipCents,
+      // Only with a quote on screen: this is what lets the fee be charged.
+      quotedAmountCents: feeQuote.data ? totalCents : undefined,
       merchantName: typeof businessName === 'string' ? businessName : 'LUX Booking',
     });
     if (result.status === 'canceled') return; // user dismissed the sheet
     if (result.status === 'failed') {
       setFeedback(tMessage(result.error) ?? t('resolved.failed'));
+      // The usual reason is a total that moved (the shop changed who pays the
+      // fees): show the new one before the client tries again.
+      feeQuote.refetch();
       return;
     }
     // Captured client-side — confirm the webhook reconciled it before showing paid.
@@ -387,6 +396,12 @@ function PayScreen() {
                       <Text variant="bodyMedium">{money(tipCents)}</Text>
                     </View>
                   ) : null}
+                  {serviceFeeCents > 0 ? (
+                    <View style={styles.lineRow}>
+                      <Text variant="bodyMedium">{t('labels.serviceFee')}</Text>
+                      <Text variant="bodyMedium">{money(serviceFeeCents)}</Text>
+                    </View>
+                  ) : null}
                   <Divider style={{ marginVertical: 8 }} />
                   <View style={styles.lineRow}>
                     <Text variant="titleMedium" style={{ fontWeight: '700' }}>
@@ -396,6 +411,14 @@ function PayScreen() {
                       {money(totalCents)}
                     </Text>
                   </View>
+                  {serviceFeeCents > 0 ? (
+                    <Text
+                      variant="bodySmall"
+                      style={[styles.summaryLine, { color: theme.colors.onSurfaceVariant }]}
+                    >
+                      {t('pay.serviceFeeNote')}
+                    </Text>
+                  ) : null}
                 </Card.Content>
               </Card>
 
@@ -450,7 +473,7 @@ function PayScreen() {
                 icon="credit-card-outline"
                 style={styles.payBtn}
                 loading={processing}
-                disabled={processing || !nativeAvailable || totalCents === 0}
+                disabled={processing || !nativeAvailable || totalCents === 0 || feeQuote.isFetching}
                 onPress={onPay}
               >
                 {t('pay.payAmount', { amount: money(totalCents) })}

@@ -147,6 +147,7 @@ export function useDepositCheckout() {
     businessId: string;
     bookingRequestId: string;
     mode: DepositMode;
+    quotedAmountCents?: number;
     merchantName?: string;
   }): Promise<CheckoutResult> {
     return sheet.present(
@@ -155,6 +156,7 @@ export function useDepositCheckout() {
           businessId: input.businessId,
           bookingRequestId: input.bookingRequestId,
           mode: input.mode,
+          quotedAmountCents: input.quotedAmountCents,
         }),
       input.merchantName,
     );

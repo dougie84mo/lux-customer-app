@@ -13,7 +13,8 @@
     "products": "Productos",
     "salesTax": "Impuesto sobre ventas",
     "productLine": "{{name}} × {{quantity}}",
-    "product": "Producto"
+    "product": "Producto",
+    "serviceFee": "Cargo por servicio"
   },
   "kind": {
     "sale": "Pago",
@@ -56,7 +57,8 @@
     "tipAmount": "Monto de la propina",
     "finalAmountNote": "El salón fija el monto final; a tu tarjeta se le cobra el total que ves al pagar.",
     "depositCoversAll": "Tu depósito cubre esta cita por completo; no queda nada por pagar. Agrega una propina arriba si quieres.",
-    "payAmount": "Pagar {{amount}}"
+    "payAmount": "Pagar {{amount}}",
+    "serviceFeeNote": "El cargo por servicio es por pagar con tarjeta. Si se reembolsa un pago, no se devuelve, salvo que la visita no se haya realizado."
   },
   "deposit": {
     "titleRequired": "Depósito obligatorio",
@@ -79,7 +81,8 @@
     "payDeposit": "Pagar depósito",
     "payDepositAmount": "Pagar depósito de {{amount}}",
     "prepayFull": "Mejor paga el precio completo por adelantado",
-    "skip": "Omitir: pagar después"
+    "skip": "Omitir: pagar después",
+    "prepayFullWithFee": "Mejor paga el precio completo por adelantado ({{amount}} con el cargo por servicio)"
   },
   "receipts": {
     "title": "Pagos",
@@ -111,6 +114,7 @@
     "nativeMissing": "Los pagos necesitan la versión más reciente de la app; recompila o reinstala el cliente de desarrollo.",
     "stripeNotConfigured": "Stripe no está configurado para el modo {{mode}}: el servidor no devolvió una clave publicable. Revisa la configuración de Stripe de la plataforma para esta cuenta.",
     "checkoutFailed": "No se pudo completar el pago",
-    "shopNotReady": "Esta tienda todavía no acepta pagos en la app. Puedes pagar en la tienda."
+    "shopNotReady": "Esta tienda todavía no acepta pagos en la app. Puedes pagar en la tienda.",
+    "amountChanged": "El total cambió. Revisa el nuevo total y vuelve a pagar."
   }
 }

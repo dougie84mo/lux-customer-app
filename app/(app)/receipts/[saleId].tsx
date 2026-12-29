@@ -67,7 +67,7 @@ function ReceiptDetailScreen() {
   })();
 
   const status = data ? statusMeta(data.status) : null;
-  const total = data ? data.gross_cents + data.tip_cents : 0;
+  const total = data ? data.gross_cents + data.tip_cents + data.service_fee_cents : 0;
   // 0247: a sale with products on it gets a Products line (itemised from
   // my_sale_lines) and a Sales tax line. The lines are only fetched for those
   // sales; if that read fails the totals still show, just not itemised.
@@ -182,6 +182,12 @@ function ReceiptDetailScreen() {
                 <View style={styles.line}>
                   <Text variant="bodyMedium">{t('labels.tip')}</Text>
                   <Text variant="bodyMedium">{money(data.tip_cents)}</Text>
+                </View>
+              ) : null}
+              {data.service_fee_cents > 0 ? (
+                <View style={styles.line}>
+                  <Text variant="bodyMedium">{t('labels.serviceFee')}</Text>
+                  <Text variant="bodyMedium">{money(data.service_fee_cents)}</Text>
                 </View>
               ) : null}
               <Divider style={{ marginVertical: 10 }} />

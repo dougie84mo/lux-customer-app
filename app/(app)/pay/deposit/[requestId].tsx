@@ -16,7 +16,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { useDepositCheckout } from '@/lib/checkout';
-import { DepositMode, waitForSaleResolved } from '@/lib/payments';
+import { DepositMode, useDepositQuote, waitForSaleResolved } from '@/lib/payments';
+import { shownServiceFeeCents } from '@/lib/bookingLogic';
 import { useBusinessPublic } from '@/lib/businessDetail';
 import { useBusinessBookingInfo } from '@/lib/booking';
 import { avatarUrl, initialsOf } from '@/lib/avatars';
@@ -61,6 +62,17 @@ function DepositScreen() {
   const bizDisplayName = bizPublic.data?.name ?? businessName ?? t('labels.theBusiness');
 
   const { runDepositCheckout, processing, nativeAvailable } = useDepositCheckout();
+  // The Service fee on the deposit and on a full prepay, when this shop has
+  // the client pay one (build V4). The server's figures; with no quote no fee
+  // is shown and none is charged.
+  const quoteTarget = {
+    businessId: typeof businessId === 'string' ? businessId : undefined,
+    bookingRequestId: typeof requestId === 'string' ? requestId : undefined,
+  };
+  const depositQuote = useDepositQuote({ ...quoteTarget, mode: 'deposit' });
+  const fullQuote = useDepositQuote({ ...quoteTarget, mode: 'full' });
+  const depositFeeCents = shownServiceFeeCents(depositQuote.data);
+  const fullFeeCents = shownServiceFeeCents(fullQuote.data);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [done, setDone] = useState<'paid' | 'finalizing' | null>(null);
 
@@ -72,11 +84,16 @@ function DepositScreen() {
       businessId,
       bookingRequestId: requestId,
       mode,
+      // Only with a quote on screen: this is what lets the fee be charged.
+      quotedAmountCents: (mode === 'full' ? fullQuote.data : depositQuote.data)?.amountCents,
       merchantName: businessName ?? 'LUX Booking',
     });
     if (result.status === 'canceled') return;
     if (result.status === 'failed') {
       setFeedback(tMessage(result.error) ?? t('resolved.failed'));
+      // The usual reason is a total that moved: show the new one.
+      depositQuote.refetch();
+      fullQuote.refetch();
       return;
     }
     const resolved = result.saleId ? await waitForSaleResolved(result.saleId) : 'pending';
@@ -165,6 +182,22 @@ function DepositScreen() {
                         {money(depositCents)}
                       </Text>
                     </View>
+                    {depositFeeCents > 0 && depositQuote.data ? (
+                      <>
+                        <View style={styles.lineRow}>
+                          <Text variant="bodyMedium">{t('labels.serviceFee')}</Text>
+                          <Text variant="bodyMedium">{money(depositFeeCents)}</Text>
+                        </View>
+                        <View style={styles.lineRow}>
+                          <Text variant="titleMedium" style={{ fontWeight: '700' }}>
+                            {t('labels.total')}
+                          </Text>
+                          <Text variant="titleMedium" style={{ fontWeight: '700' }}>
+                            {money(depositQuote.data.amountCents)}
+                          </Text>
+                        </View>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
                 {required ? (
@@ -175,6 +208,11 @@ function DepositScreen() {
                 <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 12 }}>
                   {t('deposit.appliedNote')}
                 </Text>
+                {depositFeeCents > 0 || fullFeeCents > 0 ? (
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 6 }}>
+                    {t('pay.serviceFeeNote')}
+                  </Text>
+                ) : null}
                 {forfeitCancel !== undefined || forfeitNoShow !== undefined ? (
                   <Text
                     variant="bodySmall"
@@ -197,21 +235,25 @@ function DepositScreen() {
               icon="credit-card-outline"
               style={styles.payBtn}
               loading={processing}
-              disabled={processing || !nativeAvailable}
+              disabled={processing || !nativeAvailable || depositQuote.isFetching}
               onPress={() => pay('deposit')}
             >
-              {Number.isFinite(depositCents)
-                ? t('deposit.payDepositAmount', { amount: money(depositCents) })
-                : t('deposit.payDeposit')}
+              {depositQuote.data && depositFeeCents > 0
+                ? t('deposit.payDepositAmount', { amount: money(depositQuote.data.amountCents) })
+                : Number.isFinite(depositCents)
+                  ? t('deposit.payDepositAmount', { amount: money(depositCents) })
+                  : t('deposit.payDeposit')}
             </Button>
 
             <Button
               mode="text"
               style={styles.secondaryBtn}
-              disabled={processing || !nativeAvailable}
+              disabled={processing || !nativeAvailable || fullQuote.isFetching}
               onPress={() => pay('full')}
             >
-              {t('deposit.prepayFull')}
+              {fullQuote.data && fullFeeCents > 0
+                ? t('deposit.prepayFullWithFee', { amount: money(fullQuote.data.amountCents) })
+                : t('deposit.prepayFull')}
             </Button>
 
             <Button mode="text" textColor={theme.colors.onSurfaceVariant} onPress={toBookings} disabled={processing}>

@@ -13,7 +13,8 @@
     "products": "Products",
     "salesTax": "Sales tax",
     "productLine": "{{name}} × {{quantity}}",
-    "product": "Product"
+    "product": "Product",
+    "serviceFee": "Service fee"
   },
   "kind": {
     "sale": "Payment",
@@ -56,7 +57,8 @@
     "tipAmount": "Tip amount",
     "finalAmountNote": "The shop sets the final amount; your card is charged the total shown at checkout.",
     "depositCoversAll": "Your deposit covers this appointment in full — nothing left to pay. Add a tip above if you’d like.",
-    "payAmount": "Pay {{amount}}"
+    "payAmount": "Pay {{amount}}",
+    "serviceFeeNote": "The Service fee is for paying by card. If a payment is refunded it is not returned, unless the visit never took place."
   },
   "deposit": {
     "titleRequired": "Deposit required",
@@ -79,7 +81,8 @@
     "payDeposit": "Pay deposit",
     "payDepositAmount": "Pay deposit {{amount}}",
     "prepayFull": "Prepay the full price instead",
-    "skip": "Skip — pay later"
+    "skip": "Skip — pay later",
+    "prepayFullWithFee": "Prepay the full price instead ({{amount}} with the Service fee)"
   },
   "receipts": {
     "title": "Payments",
@@ -111,6 +114,7 @@
     "nativeMissing": "Payments need the latest app build — rebuild/reinstall the dev client.",
     "stripeNotConfigured": "Stripe is not configured for {{mode}} mode — the server did not return a publishable key. Check the platform Stripe settings for this account.",
     "checkoutFailed": "Checkout failed",
-    "shopNotReady": "This shop isn’t taking payments in the app yet. You can pay at the shop."
+    "shopNotReady": "This shop isn’t taking payments in the app yet. You can pay at the shop.",
+    "amountChanged": "The total changed. Check the new total, then pay again."
   }
 }
