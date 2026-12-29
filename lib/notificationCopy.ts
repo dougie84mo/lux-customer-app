@@ -192,6 +192,36 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
       };
     }
 
+    case 'payment_receipt': {
+      // 0309 notify_sale_paid / 0310 notify_offline_sale_receipt:
+      // 'You paid ' || $amount || ' at ' || coalesce(shop,'the shop') || ' · ' || what;
+      // what = a fixed label by data.kind, else the service name or 'Payment'.
+      const m = /^You paid \$[\d,]+\.\d{2} at (.+) · (.+)$/s.exec(body);
+      const cents = data.amount_cents;
+      const receiptTitle = title('Payment receipt', t('copy.paymentReceipt.title'));
+      if (!m || typeof cents !== 'number' || !Number.isFinite(cents)) {
+        return { title: receiptTitle, body: n.body };
+      }
+      const what =
+        data.kind === 'deposit' && m[2] === 'Deposit'
+          ? t('copy.saleLabel.deposit')
+          : data.kind === 'no_show_fee' && m[2] === 'No-show fee'
+            ? t('copy.saleLabel.no_show_fee')
+            : data.kind === 'late_cancel_fee' && m[2] === 'Late-cancel fee'
+              ? t('copy.saleLabel.late_cancel_fee')
+              : m[2] === 'Payment'
+                ? t('copy.saleLabel.payment')
+                : m[2];
+      return {
+        title: receiptTitle,
+        body: t('copy.paymentReceipt.body', {
+          amount: formatMoney(cents, 'usd', locale),
+          shop: name(m[1], 'the shop', 'theShop'),
+          what,
+        }),
+      };
+    }
+
     default:
       // Staff-facing types (review_received, payout_blocked, booking_*_by_client,
       // client_checked_in, …) and anything new: as stored.

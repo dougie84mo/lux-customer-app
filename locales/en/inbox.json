@@ -66,6 +66,16 @@
     "walkInExpired": {
       "title": "Walk-in request expired",
       "body": "{{shop}} did not answer your walk-in request in time."
+    },
+    "paymentReceipt": {
+      "title": "Payment receipt",
+      "body": "You paid {{amount}} at {{shop}} · {{what}}"
+    },
+    "saleLabel": {
+      "deposit": "Deposit",
+      "no_show_fee": "No-show fee",
+      "late_cancel_fee": "Late-cancel fee",
+      "payment": "Payment"
     }
   },
   "settings": {

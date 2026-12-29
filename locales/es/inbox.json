@@ -66,6 +66,16 @@
     "walkInExpired": {
       "title": "Solicitud sin cita vencida",
       "body": "{{shop}} no respondió a tu solicitud sin cita a tiempo."
+    },
+    "paymentReceipt": {
+      "title": "Recibo de pago",
+      "body": "Pagaste {{amount}} en {{shop}} · {{what}}"
+    },
+    "saleLabel": {
+      "deposit": "Depósito",
+      "no_show_fee": "Cargo por no presentarse",
+      "late_cancel_fee": "Cargo por cancelación tardía",
+      "payment": "Pago"
     }
   },
   "settings": {
