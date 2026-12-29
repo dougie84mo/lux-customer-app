@@ -147,7 +147,15 @@ read keyed off `auth.uid()`:
   without paying: paying goes through `start_booking_draft` (`0309`, a request
   the shop cannot see) + `create-deposit-intent`, and the server turns the
   draft into the request when the payment lands; not paying is plain
-  `request_booking`. Leaving the step sends nothing. Availability: `available_slots` /
+  `request_booking`. Leaving the step sends nothing. "4. Confirm" has one
+  fold, "Your choices for this shop" (`0317`, `lib/shopPrefs.ts`): texts and
+  email are saved **per shop** and saved before the request is sent; a shop
+  the client never chose for starts with texts unticked, and the text box,
+  its full disclosure and the Terms / Privacy links must stay together in
+  that fold (carrier opt-in rule). Mirror photo consent is not on the form:
+  after a booking at a shop that takes photos a pop-up asks once per shop
+  (`shopPhotosAsk`); Settings › Notifications has a "By shop" list on the
+  Email and Text tabs. Availability: `available_slots` /
   `available_days` (+ `_any` variants) honouring schedules, capabilities,
   time-off, horizon, per-member interval/buffer.
 - **Manage:** `my_booking_requests` (+ `my_booking_outcomes`, `0287`: the
