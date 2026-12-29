@@ -171,3 +171,8 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 ## 2026-12-28 — runtime 1.0.4 (since 96944f8): Shop website 12/28
 
 - 1cc024f Shop page shows the business website as a link when the shop has one. Needs migration 0316.
+
+## 2026-12-29 — runtime 1.0.4 (since 0609edc): Bookings filter and Spanish receipts 12/29 (build V1, V3)
+
+- 6ba3161 Bookings: a filter button opens "Filter and sort" (Sort, Status, Business, Service).
+- 0f382f4 Bell list: the payment receipt is shown in the app language.
