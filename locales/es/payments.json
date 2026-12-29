@@ -58,7 +58,7 @@
     "finalAmountNote": "El salón fija el monto final; a tu tarjeta se le cobra el total que ves al pagar.",
     "depositCoversAll": "Tu depósito cubre esta cita por completo; no queda nada por pagar. Agrega una propina arriba si quieres.",
     "payAmount": "Pagar {{amount}}",
-    "serviceFeeNote": "El cargo por servicio es por pagar con tarjeta. Si se reembolsa un pago, no se devuelve, salvo que la visita no se haya realizado."
+    "serviceFeeNote": "El cargo por servicio es por pagar con tarjeta. Si el pago se reembolsa por completo, el cargo se reembolsa también."
   },
   "deposit": {
     "titleRequired": "Depósito obligatorio",

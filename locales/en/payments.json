@@ -58,7 +58,7 @@
     "finalAmountNote": "The shop sets the final amount; your card is charged the total shown at checkout.",
     "depositCoversAll": "Your deposit covers this appointment in full — nothing left to pay. Add a tip above if you’d like.",
     "payAmount": "Pay {{amount}}",
-    "serviceFeeNote": "The Service fee is for paying by card. If a payment is refunded it is not returned, unless the visit never took place."
+    "serviceFeeNote": "The Service fee is for paying by card. If the payment is refunded in full, the fee is refunded with it."
   },
   "deposit": {
     "titleRequired": "Deposit required",
