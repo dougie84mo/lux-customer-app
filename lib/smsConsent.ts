@@ -2,7 +2,8 @@
 //
 // LUX texts a client only after they added a mobile number and switched
 // texts on themselves: Settings › Text messages, or the unticked box on the
-// booking confirm step. The server keeps an append-only record of every
+// booking confirm step. On top of that consent each shop has its own choice
+// (lib/shopPrefs.ts, 0317): a shop texts a client only while both are on. The server keeps an append-only record of every
 // opt-in / opt-out (who, when, from which screen, which wording) because the
 // carriers' 10DLC rules and the TCPA both ask for it. Replying STOP to any
 // text opts out too (handled server-side once the provider is wired).

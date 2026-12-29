@@ -31,7 +31,8 @@ import {
   useUserNotificationChannels,
 } from '@/lib/notificationChannels';
 import { SMS_CONSENT_CTA, useMySmsStatus, useSetSmsConsent } from '@/lib/smsConsent';
-import { smsSwitchState, toE164US } from '@/lib/bookingLogic';
+import { shopEmailStartsOn, smsSwitchState, toE164US } from '@/lib/bookingLogic';
+import { ShopPref, useMyShopPrefs, useSetShopPrefs } from '@/lib/shopPrefs';
 import { useFormat } from '@/lib/format';
 import { FormScreen } from '@/components/form/FormScreen';
 
@@ -66,6 +67,17 @@ function SettingsNotificationsScreen() {
   const textCategories = CLIENT_NOTIFICATION_CATEGORIES.filter(
     (c) => c.key !== 'payments' || SMS_MONEY_TEXTS_ENABLED,
   );
+
+  // Per-shop choices (0317): each shop the client books with has its own
+  // Email and Text switch, under the app-wide ones on the same tab.
+  const { data: shops } = useMyShopPrefs(!!userId);
+  const setShopPrefs = useSetShopPrefs();
+  const saveShop = (businessId: string, change: { sms?: boolean; email?: boolean }) => {
+    setShopPrefs.mutate(
+      { businessId, ...change },
+      { onError: (err: any) => setFeedback(err?.message ?? t('settings.shops.saveFailed')) },
+    );
+  };
 
   // Device-level push switch: registers / removes this phone's token.
   const { enabled: pushEnabled, loaded: pushLoaded, setEnabled: setPushEnabled } = usePushEnabled();
@@ -206,6 +218,13 @@ function SettingsNotificationsScreen() {
             <Text style={[styles.footnote, { color: theme.colors.onSurfaceVariant }]}>
               {t('settings.email.footnote')}
             </Text>
+            <ShopSwitchesCard
+              shops={shops}
+              hint={t('settings.shops.emailHint')}
+              valueOf={(s) => shopEmailStartsOn(s)}
+              disabled={locked || setShopPrefs.isPending}
+              onChange={(s, v) => saveShop(s.business_id, { email: v })}
+            />
           </>
         )}
 
@@ -241,6 +260,17 @@ function SettingsNotificationsScreen() {
           </Card>
         )}
 
+        {tab === 'text' && (
+          <ShopSwitchesCard
+            shops={shops}
+            hint={smsOn ? t('settings.shops.textHint') : t('settings.shops.textTurnOnFirst')}
+            // Only a saved "on" counts, and only while texts are on app-wide.
+            valueOf={(s) => smsOn && s.sms === true}
+            disabled={locked || !smsOn || setShopPrefs.isPending}
+            onChange={(s, v) => saveShop(s.business_id, { sms: v })}
+          />
+        )}
+
         {upsert.isError && (
           <Text variant="bodySmall" style={[styles.error, { color: theme.colors.error }]}>
             {upsert.error instanceof Error ? upsert.error.message : t('settings.saveFailed')}
@@ -252,6 +282,54 @@ function SettingsNotificationsScreen() {
         {feedback ?? ''}
       </Snackbar>
     </View>
+  );
+}
+
+// "By shop": one switch per shop the client books with, for the tab's channel.
+function ShopSwitchesCard({
+  shops,
+  hint,
+  valueOf,
+  disabled,
+  onChange,
+}: {
+  shops: ShopPref[] | undefined;
+  hint: string;
+  valueOf: (shop: ShopPref) => boolean;
+  disabled: boolean;
+  onChange: (shop: ShopPref, value: boolean) => void;
+}) {
+  const theme = useTheme();
+  const { t } = useTranslation('inbox');
+  return (
+    <Card style={styles.card}>
+      <Card.Content>
+        <Text
+          variant="labelMedium"
+          style={[styles.sectionLabel, { color: theme.colors.onSurfaceVariant }]}
+        >
+          {t('settings.shops.label')}
+        </Text>
+        <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+          {shops && shops.length === 0 ? t('settings.shops.none') : hint}
+        </Text>
+        {(shops ?? []).map((s, i) => (
+          <View key={s.business_id}>
+            {i > 0 && <Divider style={styles.divider} />}
+            <View style={styles.row}>
+              <Text variant="bodyMedium" style={styles.flex1}>
+                {s.business_name}
+              </Text>
+              <ToggleSwitch
+                value={valueOf(s)}
+                disabled={disabled}
+                onValueChange={(v) => onChange(s, v)}
+              />
+            </View>
+          </View>
+        ))}
+      </Card.Content>
+    </Card>
   );
 }
 

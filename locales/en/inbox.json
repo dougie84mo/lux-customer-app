@@ -119,7 +119,15 @@
       "yourAddress": "your address",
       "footnote": "Sign-in emails are always sent. We never email marketing to clients."
     },
-    "saveFailed": "Could not save"
+    "saveFailed": "Could not save",
+    "shops": {
+      "label": "By shop",
+      "emailHint": "Booking updates and reminders from each shop. Receipts follow the switches above.",
+      "textHint": "A shop texts you only while its switch is on. A shop you have not chosen for is off.",
+      "textTurnOnFirst": "Turn on text messages above to choose shops",
+      "none": "Shops you book with appear here.",
+      "saveFailed": "Could not save your choice for this shop"
+    }
   },
   "sms": {
     "title": "Text messages",

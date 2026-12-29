@@ -683,3 +683,71 @@ describe('isBookingAhead', () => {
     expect(isBookingAhead(baseBooking({ confirmed_start: earlier }), now)).toBe(false);
   });
 });
+
+// --- A client's choices for one shop (0317) ---------------------------------
+import { shopEmailStartsOn, shopPhotosAsk, shopTextState, shopTextStartsOn } from '@/lib/bookingLogic';
+
+describe('shopTextStartsOn', () => {
+  it('is on only for a saved "on" at this shop under a current app-wide opt-in', () => {
+    expect(shopTextStartsOn('already', { sms: true, email: null })).toBe(true);
+  });
+  it('is off for a shop the client never chose for, even with texts on app-wide', () => {
+    expect(shopTextStartsOn('already', null)).toBe(false);
+    expect(shopTextStartsOn('already', undefined)).toBe(false);
+    expect(shopTextStartsOn('already', { sms: null, email: true })).toBe(false);
+    expect(shopTextStartsOn('already', { sms: false, email: true })).toBe(false);
+  });
+  it('is never pre-ticked while there is no current app-wide opt-in', () => {
+    // The box is then the consent box itself: the carrier rule is unticked.
+    expect(shopTextStartsOn('checkbox', { sms: true, email: null })).toBe(false);
+    expect(shopTextStartsOn('hidden', { sms: true, email: null })).toBe(false);
+  });
+});
+
+describe('shopTextState', () => {
+  it('follows the box when the text choice is offered', () => {
+    expect(shopTextState('already', true)).toBe('on');
+    expect(shopTextState('already', false)).toBe('off');
+    expect(shopTextState('checkbox', true)).toBe('on');
+    expect(shopTextState('checkbox', false)).toBe('off');
+  });
+  it('is hidden when the choice is not offered (not loaded, or replied STOP)', () => {
+    expect(shopTextState('hidden', false)).toBe('hidden');
+    expect(shopTextState('hidden', true)).toBe('hidden');
+  });
+});
+
+describe('shopEmailStartsOn', () => {
+  it('is on until the client switches this shop off', () => {
+    expect(shopEmailStartsOn(null)).toBe(true);
+    expect(shopEmailStartsOn(undefined)).toBe(true);
+    expect(shopEmailStartsOn({ sms: null, email: null })).toBe(true);
+    expect(shopEmailStartsOn({ sms: false, email: true })).toBe(true);
+    expect(shopEmailStartsOn({ sms: true, email: false })).toBe(false);
+  });
+});
+
+describe('shopPhotosAsk', () => {
+  const V = '2026-09-05';
+  const none = { is_current: false, consent_version: null };
+  it('asks once: capture on, a client record, no consent, never asked', () => {
+    expect(shopPhotosAsk(none, null, V)).toBe(true);
+    expect(shopPhotosAsk(none, { sms: true, email: null, photos_asked_at: null }, V)).toBe(true);
+  });
+  it('does not ask where the shop takes no photos or there is no client record yet', () => {
+    // my_photo_consents has no row for such a shop.
+    expect(shopPhotosAsk(undefined, null, V)).toBe(false);
+    expect(shopPhotosAsk(null, null, V)).toBe(false);
+  });
+  it('does not ask a client who already agreed on the current wording', () => {
+    expect(shopPhotosAsk({ is_current: true, consent_version: V }, null, V)).toBe(false);
+  });
+  it('asks again when the consent is on an old wording and nobody has asked', () => {
+    expect(shopPhotosAsk({ is_current: true, consent_version: '2026-01-01' }, null, V)).toBe(true);
+  });
+  it('does not ask twice at the same shop', () => {
+    expect(
+      shopPhotosAsk(none, { sms: null, email: null, photos_asked_at: '2026-12-29T15:00:00Z' }, V),
+    ).toBe(false);
+  });
+});

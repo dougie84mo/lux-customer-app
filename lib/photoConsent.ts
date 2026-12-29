@@ -1,9 +1,10 @@
 // Mirror photo consent — client side (migrations 0165–0173 in ../app/supabase).
 //
 // A LUX mirror may photograph you only at a shop whose owner has accepted the
-// photo terms AND where you have agreed: the checkbox when you book (0168),
-// the switch in Settings › Mirror photos (record_customer_photo_consent), or
-// in person to the shop's staff. You can withdraw per shop at any time and
+// photo terms AND where you have agreed: the pop-up after your first booking
+// at the shop (book/[businessId].tsx; until build V2 a checkbox on the booking
+// form, 0168), the switch in Settings › Mirror photos
+// (record_customer_photo_consent), or in person to the shop's staff. You can withdraw per shop at any time and
 // delete any photo of yourself (0172). The server refuses a capture without a
 // current consent; these hooks only read state and call the RPCs.
 //
@@ -38,15 +39,14 @@ export type MyPhotoConsent = {
 
 // Every shop that has capture enabled where the caller has a client record,
 // with whether their consent is current there.
+export async function fetchMyPhotoConsents(): Promise<MyPhotoConsent[]> {
+  const { data, error } = await supabase.rpc('my_photo_consents');
+  if (error) throw error;
+  return (data ?? []) as MyPhotoConsent[];
+}
+
 export function useMyPhotoConsents() {
-  return useQuery({
-    queryKey: ['my-photo-consents'],
-    queryFn: async (): Promise<MyPhotoConsent[]> => {
-      const { data, error } = await supabase.rpc('my_photo_consents');
-      if (error) throw error;
-      return (data ?? []) as MyPhotoConsent[];
-    },
-  });
+  return useQuery({ queryKey: ['my-photo-consents'], queryFn: fetchMyPhotoConsents });
 }
 
 export function useGrantPhotoConsent() {

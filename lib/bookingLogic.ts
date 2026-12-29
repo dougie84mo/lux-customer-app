@@ -340,6 +340,53 @@ export function smsConsentPrompt(
   return 'checkbox';
 }
 
+// --- A client's choices for one shop (0317) ---------------------------------
+// One row per client and shop: whether that shop's booking updates and
+// reminders reach them by text and by email, and whether the mirror photo
+// question was put to them there. null = never chose.
+export type ShopPrefLike = {
+  sms: boolean | null;
+  email: boolean | null;
+  photos_asked_at?: string | null;
+};
+
+/** Whether the text box on the Confirm step starts ticked for this shop.
+ *  Only a saved "on" at this shop shows as on, and only under a current
+ *  app-wide opt-in: without one the box is the consent box itself, which the
+ *  carrier rules want unticked. */
+export function shopTextStartsOn(
+  prompt: SmsConsentPrompt,
+  pref: ShopPrefLike | null | undefined,
+): boolean {
+  return prompt === 'already' && pref?.sms === true;
+}
+
+/** What the Confirm step's status line says about texts for this shop. */
+export type ShopTextState = 'on' | 'off' | 'hidden';
+
+export function shopTextState(prompt: SmsConsentPrompt, ticked: boolean): ShopTextState {
+  if (prompt === 'hidden') return 'hidden';
+  return ticked ? 'on' : 'off';
+}
+
+/** Email about this shop's bookings is on until the client switches it off. */
+export function shopEmailStartsOn(pref: ShopPrefLike | null | undefined): boolean {
+  return pref?.email !== false;
+}
+
+/** Whether to put the mirror photo question after a booking at this shop.
+ *  `consent` is the shop's row from my_photo_consents: there is one only when
+ *  the shop takes photos and the client has a client record there. */
+export function shopPhotosAsk(
+  consent: { is_current: boolean; consent_version: string | null } | null | undefined,
+  pref: ShopPrefLike | null | undefined,
+  currentVersion: string,
+): boolean {
+  if (!consent) return false;
+  if (consent.is_current && consent.consent_version === currentVersion) return false;
+  return !pref?.photos_asked_at;
+}
+
 /** Which one-line state sits under the Text messages switch in Settings.
  *  The screen renders it as `inbox:sms.switch.<state>`. */
 export type SmsSwitchState = 'on' | 'stopped' | 'termsChanged' | 'off';

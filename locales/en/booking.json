@@ -48,20 +48,14 @@
     "notesPlaceholder": "Anything the salon should know",
     "requestExplainer": "You're requesting an appointment. The business confirms a final time — you'll see the status under Bookings.",
     "sms": {
-      "title": "Text messages",
-      "already": "You'll get appointment texts at {{phone}}. Manage it under Settings › Notifications › Text.",
-      "intro": "Get this booking's confirmation, reminders and any changes by SMS. Optional — unticked means no texts.",
       "phoneLabel": "Mobile number",
-      "more": "About text messages",
       "terms": "Terms",
       "privacy": "Privacy Policy"
     },
     "photos": {
       "title": "Mirror photos",
       "already": "You've already agreed to mirror photos at this salon. Manage it under Settings › Mirror photos.",
-      "intro": "This salon can photograph your finished look on its LUX mirror, so it's in your LUX photos next time. Optional — unticked means no photos.",
       "howHandled": "How photos are handled",
-      "more": "About mirror photos",
       "training": "This salon takes part in LUX's AI improvement programme; you can opt in under Settings › Mirror photos."
     },
     "deposit": {
@@ -96,9 +90,32 @@
       "acknowledge": "Please acknowledge the cancellation policy to continue.",
       "smsPhone": "Enter a US mobile number for texts, or untick the text box."
     },
-    "smsFailed": "Booked, but text messages could not be turned on.",
     "sendFailed": "Could not send your request",
-    "next": "Next"
+    "next": "Next",
+    "prefs": {
+      "title": "Your choices for this shop",
+      "textsOn": "Texts on",
+      "textsOff": "Texts off",
+      "emailOn": "Email on",
+      "emailOff": "Email off",
+      "photosOn": "Mirror photos on",
+      "photosOff": "Mirror photos off",
+      "textNote": "For this shop only: its booking confirmations, reminders and changes by SMS. Unticked means no texts from this shop.",
+      "textNoteAlready": "Texts go to {{phone}}. This box is for this shop only. To stop all texts, use Settings › Notifications › Text.",
+      "emailLabel": "Email me booking updates and reminders",
+      "emailNote": "For this shop only. Receipts are not affected.",
+      "photosAskAfter": "After you book, we'll ask whether this salon may take mirror photos of you.",
+      "photosDeclined": "Mirror photos are off at this salon. You can allow them under Settings › Mirror photos.",
+      "saveFailed": "Your text and email choices for this shop could not be saved. Set them under Settings › Notifications."
+    },
+    "photoAsk": {
+      "title": "Allow mirror photos?",
+      "body": "{{business}} can photograph your finished look on its LUX mirror, so it's in your LUX photos next time.",
+      "changeLater": "You can change this any time under Settings › Mirror photos.",
+      "allow": "Allow",
+      "notNow": "Not now",
+      "failed": "Could not save your answer. You can set it under Settings › Mirror photos."
+    }
   },
   "myBookings": {
     "title": "My bookings",

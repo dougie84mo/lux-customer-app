@@ -10,9 +10,11 @@ import {
   Card,
   Checkbox,
   Chip,
+  Dialog,
   Divider,
   Icon,
   Menu,
+  Portal,
   Snackbar,
   Text,
   TextInput,
@@ -41,6 +43,10 @@ import {
   BOOKING_UNAVAILABLE_MESSAGE,
   bookingErrorMessage,
   photoConsentPrompt,
+  shopEmailStartsOn,
+  shopPhotosAsk,
+  shopTextStartsOn,
+  shopTextState,
   smsConsentPrompt,
   toE164US,
 } from '@/lib/bookingLogic';
@@ -51,7 +57,14 @@ import {
   useMySmsStatus,
   useSetSmsConsent,
 } from '@/lib/smsConsent';
-import { PHOTO_CONSENT_VERSION, photoConsentSentence, useMyPhotoConsents } from '@/lib/photoConsent';
+import {
+  PHOTO_CONSENT_VERSION,
+  fetchMyPhotoConsents,
+  photoConsentSentence,
+  useGrantPhotoConsent,
+  useMyPhotoConsents,
+} from '@/lib/photoConsent';
+import { fetchMyShopPrefs, useMarkShopPhotosAsked, useMyShopPref, useSetShopPrefs } from '@/lib/shopPrefs';
 import { useBusinessTrainingCapture } from '@/lib/trainingConsent';
 import { useBusinessBookingEnabled, useBusinessPublic } from '@/lib/businessDetail';
 import {
@@ -131,22 +144,47 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   const [when, setWhen] = useState<Date | null>(null);
   const [notes, setNotes] = useState('');
   const [acknowledged, setAcknowledged] = useState(false);
-  // Mirror photo consent (0168): opt-in, never blocks. Shown only when the
-  // shop has capture on and the client hasn't already agreed there.
-  const [photoConsent, setPhotoConsent] = useState(false);
+  // Mirror photos are agreed per shop and never on this form: the fold on the
+  // Confirm step only says where the client stands, and the question is put
+  // in a pop-up once the booking is in (askPhotosAfterBooking).
   const { data: myConsents } = useMyPhotoConsents();
   // 0236: a line under the photo card when this salon takes part in LUX AI
   // training. Information only, never a box — the opt-in is in Settings.
   const { data: salonTrains } = useBusinessTrainingCapture(businessId);
   const existingConsent = myConsents?.find((c) => c.business_id === businessId) ?? null;
   const consentPrompt = photoConsentPrompt(info?.policy, existingConsent, PHOTO_CONSENT_VERSION);
-  // Text messages (0174): unticked box, never blocks. Recorded after the
-  // request is sent, as its own consent row with source booking_confirm.
-  const [smsOptIn, setSmsOptIn] = useState(false);
+  // Texts and email for THIS shop (0317). The boxes start from what the client
+  // saved for the shop; a shop they never chose for starts with texts
+  // unticked. `null` = not touched on this form, and only a touched box is
+  // saved. Texts also need the app-wide consent (0174): without it the box is
+  // the consent box, recorded as its own row with source booking_confirm.
+  const { pref: shopPref } = useMyShopPref(businessId);
+  const setShopPrefs = useSetShopPrefs();
+  const [smsChoice, setSmsChoice] = useState<boolean | null>(null);
+  const [emailChoice, setEmailChoice] = useState<boolean | null>(null);
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const [smsPhone, setSmsPhone] = useState('');
   const { data: smsStatus } = useMySmsStatus();
   const setSmsConsent = useSetSmsConsent();
   const smsPrompt = smsConsentPrompt(smsStatus, SMS_CONSENT_VERSION);
+  const smsOptIn = smsChoice ?? shopTextStartsOn(smsPrompt, shopPref);
+  const emailOn = emailChoice ?? shopEmailStartsOn(shopPref);
+  const textState = shopTextState(smsPrompt, smsOptIn);
+  // The mirror photo pop-up, open after a booking at a shop that has not
+  // been asked about. `next` is where its answer leads.
+  const grantPhotos = useGrantPhotoConsent();
+  const markPhotosAsked = useMarkShopPhotosAsked();
+  const [photoAsk, setPhotoAsk] = useState<{ customerId: string; next: 'bookings' | 'stay' } | null>(null);
+  const [photoAskBusy, setPhotoAskBusy] = useState(false);
+  // The pop-up sits above every screen, so it steps aside while its privacy
+  // link is open and comes back with the form.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const smsPhoneE164 = toE164US(smsPhone) ?? smsStatus?.phone_e164 ?? null;
   const smsNeedsPhone = smsPrompt === 'checkbox' && !smsStatus?.phone_e164;
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -278,6 +316,8 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     if (!when) return fail(t('book.validation.time'));
     if (needsAck && !acknowledged) return fail(t('book.validation.acknowledge'));
     if (smsPrompt === 'checkbox' && smsOptIn && !smsPhoneE164) {
+      // The number field is inside the fold: open it so the message has a target.
+      setPrefsOpen(true);
       return fail(t('book.validation.smsPhone'));
     }
     return {
@@ -288,7 +328,9 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
       notes: notes || undefined,
       // "Any available" → no preferred provider; staff assigns at confirm.
       employeeId: anyProvider ? undefined : providerId,
-      photoConsent: consentPrompt === 'checkbox' && photoConsent,
+      // Photo consent is no longer given on this form (the pop-up after the
+      // booking records it), so the request never carries one.
+      photoConsent: false,
     };
   };
 
@@ -306,14 +348,62 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     setStep(SEND_STEP);
   };
 
-  // The text opt-in is its own record, made once the booking is in. It must
-  // not undo the booking if it fails — surface the error and carry on.
-  const recordSmsOptIn = async () => {
-    if (!(smsPrompt === 'checkbox' && smsOptIn && smsPhoneE164)) return;
+  // This shop's text and email choices are saved BEFORE the request goes out,
+  // so the shop's first text ("request received") already follows them. A
+  // first text opt-in is its own consent record. Neither may stop the booking:
+  // on a failure say so and carry on.
+  const saveShopChoices = async () => {
+    if (!businessId) return;
     try {
-      await setSmsConsent.mutateAsync({ phoneE164: smsPhoneE164, on: true, source: 'booking_confirm' });
+      if (smsPrompt === 'checkbox' && smsOptIn && smsPhoneE164) {
+        await setSmsConsent.mutateAsync({ phoneE164: smsPhoneE164, on: true, source: 'booking_confirm' });
+      }
+      const sms = smsPrompt !== 'hidden' && smsChoice !== null ? smsChoice : undefined;
+      const email = emailChoice !== null ? emailChoice : undefined;
+      if (sms !== undefined || email !== undefined) {
+        await setShopPrefs.mutateAsync({ businessId, sms, email });
+      }
     } catch (err: any) {
-      setFeedback(err?.message ?? t('book.smsFailed'));
+      setFeedback(err?.message ?? t('book.prefs.saveFailed'));
+    }
+  };
+
+  // After a booking at a shop that takes mirror photos: ask once, in a pop-up.
+  // Read fresh, because the booking itself may have just made the client
+  // record the consent hangs on. Returns whether the pop-up opened. Any
+  // failure means no pop-up now; the next booking there asks.
+  const askPhotosAfterBooking = async (next: 'bookings' | 'stay'): Promise<boolean> => {
+    if (!businessId || !info?.policy?.photo_capture_enabled) return false;
+    try {
+      const [consents, prefs] = await Promise.all([
+        qc.fetchQuery({ queryKey: ['my-photo-consents'], queryFn: fetchMyPhotoConsents, staleTime: 0 }),
+        qc.fetchQuery({ queryKey: ['my-shop-prefs'], queryFn: fetchMyShopPrefs, staleTime: 0 }),
+      ]);
+      const consent = consents.find((c) => c.business_id === businessId);
+      const pref = prefs.find((p) => p.business_id === businessId);
+      if (!consent || !shopPhotosAsk(consent, pref, PHOTO_CONSENT_VERSION)) return false;
+      setPhotoAsk({ customerId: consent.customer_id, next });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // "Allow" records the photo consent for this shop; either answer records
+  // that the question was put, so it is not asked there again.
+  const answerPhotoAsk = async (allow: boolean) => {
+    if (!photoAsk || !businessId) return;
+    setPhotoAskBusy(true);
+    try {
+      if (allow) await grantPhotos.mutateAsync({ customerId: photoAsk.customerId });
+      await markPhotosAsked.mutateAsync({ businessId });
+    } catch (err: any) {
+      setFeedback(err?.message ?? t('book.photoAsk.failed'));
+    } finally {
+      setPhotoAskBusy(false);
+      const next = photoAsk.next;
+      setPhotoAsk(null);
+      if (next === 'bookings') toBookings();
     }
   };
 
@@ -331,8 +421,10 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     const form = readForm();
     if (!form) return;
     try {
+      await saveShopChoices();
       await requestBooking.mutateAsync(form);
-      await recordSmsOptIn();
+      // The pop-up's answer goes on to My bookings.
+      if (await askPhotosAfterBooking('bookings')) return;
       toBookings();
     } catch (err: any) {
       // 0120's trigger says "Add a seat to start taking bookings." — copy for the
@@ -353,6 +445,7 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     if (!form) return;
     setPaying(true);
     try {
+      await saveShopChoices();
       const draftId = await startDraft.mutateAsync(form);
       const result = await runDepositCheckout({
         businessId: form.businessId,
@@ -371,8 +464,10 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
       qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
       qc.invalidateQueries({ queryKey: ['my-photo-consents'] });
       if (resolved === 'succeeded' || resolved === 'pending' || resolved === 'processing') {
-        await recordSmsOptIn();
         setDone(resolved === 'succeeded' ? 'paid' : 'finalizing');
+        // Paid: the request is in and the client record exists, so the photo
+        // question can be put over the "Deposit paid" card.
+        if (resolved === 'succeeded') await askPhotosAfterBooking('stay');
       } else {
         setFeedback(t(`payments:resolved.${resolved}`));
       }
@@ -930,143 +1025,162 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                   </Card>
                 ) : null}
 
-                {smsPrompt !== 'hidden' ? (
-                  <Card style={styles.review} mode="outlined">
-                    <Card.Content>
-                      <View style={styles.policyHead}>
-                        <Icon source="message-text-outline" size={16} color={theme.colors.primary} />
+                {/* This shop's choices (0317): texts, email and where mirror
+                    photos stand, in one fold so the step stays short. The
+                    status line shows each one before it is opened. */}
+                <Card style={styles.review} mode="outlined">
+                  <Card.Content>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: prefsOpen }}
+                      onPress={() => setPrefsOpen((v) => !v)}
+                      style={styles.foldHead}
+                    >
+                      <Icon source="bell-outline" size={16} color={theme.colors.primary} />
+                      <View style={styles.foldTitle}>
                         <Text variant="labelLarge" style={styles.headTitle}>
-                          {t('book.sms.title')}
+                          {t('book.prefs.title')}
                         </Text>
-                        {smsPrompt === 'checkbox' ? <Tag label={t('book.optionalTag')} /> : null}
-                      </View>
-                      {smsPrompt === 'already' ? (
-                        <Text variant="bodySmall" style={styles.policyLine}>
-                          {t('book.sms.already', { phone: smsStatus?.phone_e164 ?? '' })}
-                        </Text>
-                      ) : null}
-                      {smsPrompt === 'already' ? (
-                        <SmsStartNotice />
-                      ) : (
-                        <>
-                          <Checkbox.Item
-                            label={SMS_CONSENT_CHECKBOX_LABEL}
-                            status={smsOptIn ? 'checked' : 'unchecked'}
-                            onPress={() => setSmsOptIn((v) => !v)}
-                            position="leading"
-                            mode="android"
-                            labelStyle={{ textAlign: 'left' }}
-                            style={{ paddingHorizontal: 0 }}
-                          />
-                          <SmsStartNotice enabled={smsOptIn} />
-                          {smsOptIn && smsNeedsPhone ? (
-                            <TextInput
-                              mode="outlined"
-                              dense
-                              label={t('book.sms.phoneLabel')}
-                              value={smsPhone}
-                              onChangeText={setSmsPhone}
-                              keyboardType="phone-pad"
-                              autoComplete="tel"
-                              textContentType="telephoneNumber"
-                              placeholder="(610) 555-0123"
-                              error={smsPhone.trim().length > 0 && !toE164US(smsPhone)}
-                              style={{ marginTop: 4 }}
+                        <View style={styles.statusRow}>
+                          {textState !== 'hidden' ? (
+                            <StatusLabel
+                              on={textState === 'on'}
+                              label={t(textState === 'on' ? 'book.prefs.textsOn' : 'book.prefs.textsOff')}
                             />
                           ) : null}
-                          {/* NOT in the drop-down: the carriers' opt-in checklist
-                              wants the full disclosure and the Terms / Privacy
-                              links readable beside the unticked box, before
-                              consent (prompts/SMS_TELNYX_RUNBOOK.md §3). Only the
-                              extra context line is folded away. */}
-                          {consentInEnglishOnly ? (
-                            <Text variant="bodySmall" style={styles.policyLine}>
-                              {t('inbox:sms.legalNote')}
-                            </Text>
-                          ) : null}
-                          <Text variant="bodySmall" style={[styles.policyLine, { color: theme.colors.onSurfaceVariant }]}>
-                            {SMS_CONSENT_CTA}
-                          </Text>
-                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 }}>
-                            <Button
-                              compact
-                              mode="text"
-                              onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'terms' } })}
-                            >
-                              {t('book.sms.terms')}
-                            </Button>
-                            <Button
-                              compact
-                              mode="text"
-                              onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'privacy' } })}
-                            >
-                              {t('book.sms.privacy')}
-                            </Button>
-                          </View>
-                          <MoreInfo label={t('book.sms.more')}>
-                            <Text variant="bodySmall">{t('book.sms.intro')}</Text>
-                          </MoreInfo>
-                        </>
-                      )}
-                    </Card.Content>
-                  </Card>
-                ) : null}
-
-                {consentPrompt !== 'hidden' ? (
-                  <Card style={styles.review} mode="outlined">
-                    <Card.Content>
-                      <View style={styles.policyHead}>
-                        <Icon source="camera-account" size={16} color={theme.colors.primary} />
-                        <Text variant="labelLarge" style={styles.headTitle}>
-                          {t('book.photos.title')}
-                        </Text>
-                        {consentPrompt === 'checkbox' ? <Tag label={t('book.optionalTag')} /> : null}
-                      </View>
-                      {consentPrompt === 'already' ? (
-                        <Text variant="bodySmall" style={styles.policyLine}>
-                          {t('book.photos.already')}
-                        </Text>
-                      ) : (
-                        <>
-                          {consentInEnglishOnly ? (
-                            <Text variant="bodySmall" style={styles.policyLine}>
-                              {t('photos:consent.legalNote')}
-                            </Text>
-                          ) : null}
-                          {/* The recorded consent sentence, word for word
-                              (PHOTO_CONSENT_VERSION). */}
-                          <Checkbox.Item
-                            label={photoConsentSentence(bizName)}
-                            status={photoConsent ? 'checked' : 'unchecked'}
-                            onPress={() => setPhotoConsent((v) => !v)}
-                            position="leading"
-                            mode="android"
-                            labelStyle={{ textAlign: 'left' }}
-                            style={{ paddingHorizontal: 0 }}
+                          <StatusLabel
+                            on={emailOn}
+                            label={t(emailOn ? 'book.prefs.emailOn' : 'book.prefs.emailOff')}
                           />
-                        </>
-                      )}
-                      {salonTrains ? (
+                          {consentPrompt !== 'hidden' ? (
+                            <StatusLabel
+                              on={consentPrompt === 'already'}
+                              label={t(
+                                consentPrompt === 'already' ? 'book.prefs.photosOn' : 'book.prefs.photosOff',
+                              )}
+                            />
+                          ) : null}
+                        </View>
+                      </View>
+                      <Tag label={t('book.optionalTag')} />
+                      <Icon
+                        source={prefsOpen ? 'chevron-up' : 'chevron-down'}
+                        size={20}
+                        color={theme.colors.onSurfaceVariant}
+                      />
+                    </Pressable>
+
+                    {prefsOpen ? (
+                      <View style={styles.foldBody}>
+                        {smsPrompt !== 'hidden' ? (
+                          <>
+                            {/* The box, the full disclosure and the Terms /
+                                Privacy links stay together and readable before
+                                the box is ticked: the carriers' opt-in
+                                checklist (prompts/SMS_TELNYX_RUNBOOK.md §3).
+                                The box is never pre-ticked for a shop the
+                                client has not said yes to. */}
+                            <Checkbox.Item
+                              label={SMS_CONSENT_CHECKBOX_LABEL}
+                              status={smsOptIn ? 'checked' : 'unchecked'}
+                              onPress={() => setSmsChoice(!smsOptIn)}
+                              position="leading"
+                              mode="android"
+                              labelStyle={{ textAlign: 'left' }}
+                              style={{ paddingHorizontal: 0 }}
+                            />
+                            <Text variant="bodySmall" style={styles.policyLine}>
+                              {smsPrompt === 'already'
+                                ? t('book.prefs.textNoteAlready', { phone: smsStatus?.phone_e164 ?? '' })
+                                : t('book.prefs.textNote')}
+                            </Text>
+                            <SmsStartNotice enabled={smsOptIn} />
+                            {smsOptIn && smsNeedsPhone ? (
+                              <TextInput
+                                mode="outlined"
+                                dense
+                                label={t('book.sms.phoneLabel')}
+                                value={smsPhone}
+                                onChangeText={setSmsPhone}
+                                keyboardType="phone-pad"
+                                autoComplete="tel"
+                                textContentType="telephoneNumber"
+                                placeholder="(610) 555-0123"
+                                error={smsPhone.trim().length > 0 && !toE164US(smsPhone)}
+                                style={{ marginTop: 4 }}
+                              />
+                            ) : null}
+                            {consentInEnglishOnly ? (
+                              <Text variant="bodySmall" style={styles.policyLine}>
+                                {t('inbox:sms.legalNote')}
+                              </Text>
+                            ) : null}
+                            <Text
+                              variant="bodySmall"
+                              style={[styles.policyLine, { color: theme.colors.onSurfaceVariant }]}
+                            >
+                              {SMS_CONSENT_CTA}
+                            </Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 }}>
+                              <Button
+                                compact
+                                mode="text"
+                                onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'terms' } })}
+                              >
+                                {t('book.sms.terms')}
+                              </Button>
+                              <Button
+                                compact
+                                mode="text"
+                                onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'privacy' } })}
+                              >
+                                {t('book.sms.privacy')}
+                              </Button>
+                            </View>
+                            <Divider style={styles.foldDivider} />
+                          </>
+                        ) : null}
+
+                        <Checkbox.Item
+                          label={t('book.prefs.emailLabel')}
+                          status={emailOn ? 'checked' : 'unchecked'}
+                          onPress={() => setEmailChoice(!emailOn)}
+                          position="leading"
+                          mode="android"
+                          labelStyle={{ textAlign: 'left' }}
+                          style={{ paddingHorizontal: 0 }}
+                        />
                         <Text variant="bodySmall" style={styles.policyLine}>
-                          {t('book.photos.training')}
+                          {t('book.prefs.emailNote')}
                         </Text>
-                      ) : null}
-                      {consentPrompt === 'checkbox' ? (
-                        <MoreInfo label={t('book.photos.more')}>
-                          <Text variant="bodySmall">{t('book.photos.intro')}</Text>
-                          <Button
-                            compact
-                            mode="text"
-                            onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'privacy' } })}
-                            style={{ alignSelf: 'flex-start', marginLeft: -8 }}
-                          >
-                            {t('book.photos.howHandled')}
-                          </Button>
-                        </MoreInfo>
-                      ) : null}
-                    </Card.Content>
-                  </Card>
-                ) : null}
+
+                        {consentPrompt !== 'hidden' ? (
+                          <>
+                            <Divider style={styles.foldDivider} />
+                            <View style={styles.policyHead}>
+                              <Icon source="camera-account" size={16} color={theme.colors.primary} />
+                              <Text variant="labelLarge" style={styles.headTitle}>
+                                {t('book.photos.title')}
+                              </Text>
+                            </View>
+                            <Text variant="bodySmall" style={styles.policyLine}>
+                              {consentPrompt === 'already'
+                                ? t('book.photos.already')
+                                : shopPref?.photos_asked_at
+                                  ? t('book.prefs.photosDeclined')
+                                  : t('book.prefs.photosAskAfter')}
+                            </Text>
+                            {salonTrains ? (
+                              <Text variant="bodySmall" style={styles.policyLine}>
+                                {t('book.photos.training')}
+                              </Text>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </Card.Content>
+                </Card>
               </>
             ) : null}
 
@@ -1188,6 +1302,71 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
       <Snackbar visible={!!feedback} onDismiss={() => setFeedback(null)} duration={4000}>
         {feedback ?? ''}
       </Snackbar>
+
+      {/* Mirror photos, asked once per shop after a booking there (0317). It
+          closes only by an answer, so the question is never lost by a stray
+          tap. The sentence is the recorded consent wording, word for word
+          (PHOTO_CONSENT_VERSION). */}
+      <Portal>
+        <Dialog visible={!!photoAsk && focused} dismissable={false}>
+          <Dialog.Icon icon="camera-account" />
+          <Dialog.Title style={styles.askTitle}>{t('book.photoAsk.title')}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodyMedium">{t('book.photoAsk.body', { business: bizDisplayName })}</Text>
+            {consentInEnglishOnly ? (
+              <Text variant="bodySmall" style={styles.askLine}>
+                {t('photos:consent.legalNote')}
+              </Text>
+            ) : null}
+            <Text variant="bodyMedium" style={[styles.askLine, styles.askSentence]}>
+              {photoConsentSentence(bizName)}
+            </Text>
+            {salonTrains ? (
+              <Text variant="bodySmall" style={styles.askLine}>
+                {t('book.photos.training')}
+              </Text>
+            ) : null}
+            <Text variant="bodySmall" style={[styles.askLine, { color: theme.colors.onSurfaceVariant }]}>
+              {t('book.photoAsk.changeLater')}
+            </Text>
+            <Button
+              compact
+              mode="text"
+              onPress={() => router.push({ pathname: '/(app)/legal/[doc]', params: { doc: 'privacy' } })}
+              style={{ alignSelf: 'flex-start', marginLeft: -8 }}
+            >
+              {t('book.photos.howHandled')}
+            </Button>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button disabled={photoAskBusy} onPress={() => answerPhotoAsk(false)}>
+              {t('book.photoAsk.notNow')}
+            </Button>
+            <Button
+              mode="contained"
+              loading={photoAskBusy}
+              disabled={photoAskBusy}
+              onPress={() => answerPhotoAsk(true)}
+            >
+              {t('book.photoAsk.allow')}
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
+    </View>
+  );
+}
+
+// One entry of the fold's status line: green when on, orange when off.
+function StatusLabel({ on, label }: { on: boolean; label: string }) {
+  const theme = useTheme();
+  const color = on ? (theme.dark ? '#81c784' : '#2e7d32') : theme.dark ? '#ffb74d' : '#e65100';
+  return (
+    <View style={styles.statusItem}>
+      <Icon source={on ? 'check-circle' : 'minus-circle-outline'} size={14} color={color} />
+      <Text variant="labelMedium" style={{ color }}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -1207,30 +1386,6 @@ function Tag({ label, strong = false }: { label: string; strong?: boolean }) {
     >
       {label}
     </Text>
-  );
-}
-
-// A closed-by-default "About …" line: context that is worth having but not
-// worth reading before every booking.
-function MoreInfo({ label, children }: { label: string; children: React.ReactNode }) {
-  const theme = useTheme();
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((v) => !v)}
-        hitSlop={6}
-        style={styles.moreHead}
-      >
-        <Text variant="labelMedium" style={{ color: theme.colors.primary }}>
-          {label}
-        </Text>
-        <Icon source={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.primary} />
-      </Pressable>
-      {open ? <View style={styles.moreBody}>{children}</View> : null}
-    </View>
   );
 }
 
@@ -1301,8 +1456,15 @@ const styles = StyleSheet.create({
   doneBody: { marginTop: 6, textAlign: 'center' },
   doneBtn: { marginTop: 16 },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
-  moreHead: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', paddingVertical: 6 },
-  moreBody: { paddingBottom: 4, gap: 2 },
+  foldHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  foldTitle: { flex: 1, gap: 4 },
+  foldBody: { marginTop: 8 },
+  foldDivider: { marginVertical: 10 },
+  statusRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 },
+  statusItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  askTitle: { textAlign: 'center' },
+  askLine: { marginTop: 10 },
+  askSentence: { fontWeight: '600' },
   footer: {
     flexDirection: 'row',
     justifyContent: 'space-between',

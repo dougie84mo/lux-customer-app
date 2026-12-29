@@ -48,20 +48,14 @@
     "notesPlaceholder": "Algo que el salón deba saber",
     "requestExplainer": "Estás solicitando una cita. El negocio confirma la hora final; verás el estado en Citas.",
     "sms": {
-      "title": "Mensajes de texto",
-      "already": "Recibirás mensajes de tus citas en {{phone}}. Adminístralo en Configuración › Notificaciones › Texto.",
-      "intro": "Recibe por SMS la confirmación, los recordatorios y cualquier cambio de esta cita. Opcional: si no lo marcas, no te enviaremos mensajes.",
       "phoneLabel": "Número de celular",
-      "more": "Sobre los mensajes de texto",
       "terms": "Términos",
       "privacy": "Política de privacidad"
     },
     "photos": {
       "title": "Fotos del espejo",
       "already": "Ya aceptaste las fotos del espejo en este salón. Adminístralo en Configuración › Fotos del espejo.",
-      "intro": "Este salón puede fotografiar tu look final en su espejo LUX para que lo tengas en tus fotos de LUX la próxima vez. Opcional: si no lo marcas, no se toman fotos.",
       "howHandled": "Cómo se manejan las fotos",
-      "more": "Sobre las fotos del espejo",
       "training": "Este salón participa en el programa de mejora de la IA de LUX; puedes participar en Ajustes › Fotos del espejo."
     },
     "deposit": {
@@ -96,9 +90,32 @@
       "acknowledge": "Acepta la política de cancelación para continuar.",
       "smsPhone": "Ingresa un número de celular de EE. UU. para los mensajes, o desmarca la casilla de texto."
     },
-    "smsFailed": "Cita reservada, pero no se pudieron activar los mensajes de texto.",
     "sendFailed": "No se pudo enviar tu solicitud",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "prefs": {
+      "title": "Tus preferencias para este negocio",
+      "textsOn": "Mensajes de texto activados",
+      "textsOff": "Mensajes de texto desactivados",
+      "emailOn": "Correo activado",
+      "emailOff": "Correo desactivado",
+      "photosOn": "Fotos del espejo activadas",
+      "photosOff": "Fotos del espejo desactivadas",
+      "textNote": "Solo para este negocio: sus confirmaciones, recordatorios y cambios de citas por SMS. Si no lo marcas, este negocio no te enviará mensajes.",
+      "textNoteAlready": "Los mensajes llegan al {{phone}}. Esta casilla es solo para este negocio. Para dejar de recibir todos los mensajes, ve a Configuración › Notificaciones › Texto.",
+      "emailLabel": "Envíame por correo las novedades y los recordatorios de mis citas",
+      "emailNote": "Solo para este negocio. Los recibos no cambian.",
+      "photosAskAfter": "Después de reservar, te preguntaremos si este salón puede tomarte fotos con el espejo.",
+      "photosDeclined": "Las fotos del espejo están desactivadas en este salón. Puedes permitirlas en Configuración › Fotos del espejo.",
+      "saveFailed": "No se pudieron guardar tus preferencias de mensajes y correo para este negocio. Configúralas en Configuración › Notificaciones."
+    },
+    "photoAsk": {
+      "title": "¿Permitir fotos del espejo?",
+      "body": "{{business}} puede fotografiar tu look final en su espejo LUX para que lo tengas en tus fotos de LUX la próxima vez.",
+      "changeLater": "Puedes cambiarlo cuando quieras en Configuración › Fotos del espejo.",
+      "allow": "Permitir",
+      "notNow": "Ahora no",
+      "failed": "No se pudo guardar tu respuesta. Puedes configurarlo en Configuración › Fotos del espejo."
+    }
   },
   "myBookings": {
     "title": "Mis citas",

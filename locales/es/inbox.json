@@ -119,7 +119,15 @@
       "yourAddress": "tu dirección",
       "footnote": "Los correos de inicio de sesión siempre se envían. Nunca enviamos correos de marketing a los clientes."
     },
-    "saveFailed": "No se pudo guardar"
+    "saveFailed": "No se pudo guardar",
+    "shops": {
+      "label": "Por negocio",
+      "emailHint": "Novedades y recordatorios de citas de cada negocio. Los recibos siguen los interruptores de arriba.",
+      "textHint": "Un negocio te envía mensajes solo mientras su interruptor está activado. Un negocio para el que no has elegido está desactivado.",
+      "textTurnOnFirst": "Activa los mensajes de texto arriba para elegir negocios",
+      "none": "Aquí aparecen los negocios con los que reservas.",
+      "saveFailed": "No se pudo guardar tu preferencia para este negocio"
+    }
   },
   "sms": {
     "title": "Mensajes de texto",
