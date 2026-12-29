@@ -172,7 +172,8 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 
 - 1cc024f Shop page shows the business website as a link when the shop has one. Needs migration 0316.
 
-## 2026-12-29 — runtime 1.0.4 (since 0609edc): Bookings filter and Spanish receipts 12/29 (build V1, V3)
+## 2026-12-29 — runtime 1.0.4 (since 0609edc): Bookings filter, per-shop choices and Spanish receipts 12/29 (build V1, V2, V3)
 
 - 6ba3161 Bookings: a filter button opens "Filter and sort" (Sort, Status, Business, Service).
 - 0f382f4 Bell list: the payment receipt is shown in the app language.
+- decff02 Booking, Confirm step: one fold-down "Your choices for this shop" (texts, email, mirror photos) with a green / orange status line; texts and email saved per shop; a mirror photo pop-up after the first booking at a shop; "By shop" lists under Settings > Notifications. Needs migration 0317 (applied). Not yet seen on a phone.
