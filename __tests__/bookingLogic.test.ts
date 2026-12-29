@@ -9,8 +9,13 @@ import {
   isPayable,
   isPaymentDue,
   paymentBalanceCents,
+  bookingListOrder,
+  bookingListStatus,
+  filterBookingRows,
+  serviceFilterKey,
   sortBookingRows,
   staffAppointmentAsBooking,
+  walkInListStatus,
   startOfDayMs,
   type BookingLike,
   type DepositTiming,
@@ -527,6 +532,119 @@ describe('sortBookingRows', () => {
     const rows = [row('b', 200), row('a', 100)];
     sortBookingRows(rows, 'upcoming');
     expect(keys(rows)).toEqual(['b', 'a']);
+  });
+
+  it('follows the order the client picked, on any tab', () => {
+    const rows = [row('fri', 300), row('wed', 100), row('thu', 200)];
+    expect(keys(sortBookingRows(rows, 'upcoming', 'latest'))).toEqual(['fri', 'thu', 'wed']);
+    expect(keys(sortBookingRows(rows, 'past', 'soonest'))).toEqual(['wed', 'thu', 'fri']);
+    expect(keys(sortBookingRows(rows, 'all', 'soonest'))).toEqual(['wed', 'thu', 'fri']);
+  });
+});
+
+describe('bookingListOrder', () => {
+  it('is soonest first on Upcoming and latest first elsewhere until the client picks', () => {
+    expect(bookingListOrder('upcoming', null)).toBe('soonest');
+    expect(bookingListOrder('past', null)).toBe('latest');
+    expect(bookingListOrder('all', null)).toBe('latest');
+  });
+
+  it('keeps the picked order on every tab', () => {
+    expect(bookingListOrder('upcoming', 'latest')).toBe('latest');
+    expect(bookingListOrder('past', 'soonest')).toBe('soonest');
+  });
+});
+
+describe('bookingListStatus', () => {
+  const now = new Date(2026, 5, 30, 12, 0).getTime();
+  const laterToday = new Date(2026, 5, 30, 17, 0).toISOString();
+  const earlierToday = new Date(2026, 5, 30, 9, 0).toISOString();
+  const yesterday = new Date(2026, 5, 29, 15, 0).toISOString();
+
+  it('reads a live booking by its own status', () => {
+    expect(bookingListStatus(baseBooking({ status: 'PENDING', confirmed_start: null, requested_start: laterToday }), now)).toBe('PENDING');
+    expect(bookingListStatus(baseBooking({ confirmed_start: laterToday }), now)).toBe('CONFIRMED');
+  });
+
+  it('keeps a confirmed booking earlier today as Confirmed', () => {
+    expect(bookingListStatus(baseBooking({ confirmed_start: earlierToday }), now)).toBe('CONFIRMED');
+  });
+
+  it('reads a confirmed booking on a past day as Completed', () => {
+    expect(bookingListStatus(baseBooking({ confirmed_start: yesterday }), now)).toBe('COMPLETED');
+  });
+
+  it('reads a visit the shop finished today as Completed', () => {
+    expect(bookingListStatus(baseBooking({ confirmed_start: earlierToday, stage: 'completed' }), now)).toBe('COMPLETED');
+  });
+
+  it('reads a no-show as No-show, not Cancelled', () => {
+    expect(bookingListStatus({ ...baseBooking({ status: 'CANCELLED', confirmed_start: yesterday }), no_show: true }, now)).toBe('NO_SHOW');
+  });
+
+  it('reads declined and cancelled as they are', () => {
+    expect(bookingListStatus(baseBooking({ status: 'DECLINED', confirmed_start: yesterday }), now)).toBe('DECLINED');
+    expect(bookingListStatus(baseBooking({ status: 'CANCELLED', confirmed_start: laterToday }), now)).toBe('CANCELLED');
+  });
+});
+
+describe('walkInListStatus', () => {
+  it('puts an accepted walk-in with Confirmed and leaves the rest as they are', () => {
+    expect(walkInListStatus('ACCEPTED')).toBe('CONFIRMED');
+    expect(walkInListStatus('PENDING')).toBe('PENDING');
+    expect(walkInListStatus('DECLINED')).toBe('DECLINED');
+    expect(walkInListStatus('CANCELLED')).toBe('CANCELLED');
+    expect(walkInListStatus('EXPIRED')).toBe('EXPIRED');
+  });
+});
+
+describe('serviceFilterKey', () => {
+  it('treats the same service name as one choice whatever its case or spacing', () => {
+    expect(serviceFilterKey(' Haircut ')).toBe('haircut');
+    expect(serviceFilterKey('HAIRCUT')).toBe('haircut');
+  });
+
+  it('gives one key to a booking with no service', () => {
+    expect(serviceFilterKey(null)).toBe('');
+    expect(serviceFilterKey(undefined)).toBe('');
+  });
+});
+
+describe('filterBookingRows', () => {
+  const rows = [
+    { key: 'a', status: 'CONFIRMED' as const, shopId: 'shop-1', serviceKey: 'haircut' },
+    { key: 'b', status: 'CANCELLED' as const, shopId: 'shop-1', serviceKey: 'beard trim' },
+    { key: 'c', status: 'COMPLETED' as const, shopId: 'shop-2', serviceKey: 'haircut' },
+  ];
+  const keys = (list: { key: string }[]) => list.map((r) => r.key);
+  const none = { statuses: new Set<never>(), shops: new Set<string>(), services: new Set<string>() };
+
+  it('shows everything when nothing is switched off', () => {
+    expect(keys(filterBookingRows(rows, none))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('hides a status that is switched off', () => {
+    expect(keys(filterBookingRows(rows, { ...none, statuses: new Set(['CANCELLED'] as const) }))).toEqual(['a', 'c']);
+  });
+
+  it('hides a business that is switched off', () => {
+    expect(keys(filterBookingRows(rows, { ...none, shops: new Set(['shop-1']) }))).toEqual(['c']);
+  });
+
+  it('hides a service that is switched off', () => {
+    expect(keys(filterBookingRows(rows, { ...none, services: new Set(['haircut']) }))).toEqual(['b']);
+  });
+
+  it('applies the three together', () => {
+    expect(
+      keys(
+        filterBookingRows(rows, {
+          statuses: new Set(['COMPLETED'] as const),
+          shops: new Set<string>(),
+          services: new Set(['beard trim']),
+        }),
+      ),
+    ).toEqual(['a']);
   });
 });
 

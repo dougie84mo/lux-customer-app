@@ -136,6 +136,23 @@
       "past": "Pasadas",
       "all": "Todas"
     },
+    "filters": {
+      "open": "Filtrar y ordenar citas",
+      "title": "Filtrar y ordenar",
+      "reset": "Restablecer",
+      "sort": "Ordenar",
+      "order": {
+        "soonest": "Primero las más próximas",
+        "latest": "Primero las más lejanas"
+      },
+      "status": "Estado",
+      "business": "Negocio",
+      "service": "Servicio",
+      "selectAll": "Seleccionar todo",
+      "deselectAll": "Deseleccionar todo",
+      "noMatch": "Ninguna cita coincide con tus filtros.",
+      "resetAll": "Restablecer filtros"
+    },
     "empty": {
       "past": "Aún no tienes citas pasadas.",
       "upcoming": "No tienes citas programadas. Busca un negocio para reservar tu próxima cita.",

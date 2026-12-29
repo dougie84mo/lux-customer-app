@@ -136,6 +136,23 @@
       "past": "Past",
       "all": "All"
     },
+    "filters": {
+      "open": "Filter and sort bookings",
+      "title": "Filter and sort",
+      "reset": "Reset",
+      "sort": "Sort",
+      "order": {
+        "soonest": "Soonest first",
+        "latest": "Latest first"
+      },
+      "status": "Status",
+      "business": "Business",
+      "service": "Service",
+      "selectAll": "Select all",
+      "deselectAll": "Deselect all",
+      "noMatch": "No bookings match your filters.",
+      "resetAll": "Reset filters"
+    },
     "empty": {
       "past": "No past bookings yet.",
       "upcoming": "Nothing on the books. Find a business to make your next appointment.",

@@ -155,8 +155,78 @@ export function staffAppointmentAsBooking<T extends { status: string }>(
 // So only Upcoming runs forwards in time.
 export type BookingListTab = 'upcoming' | 'past' | 'all';
 
-export function sortBookingRows<T extends { at: number }>(rows: T[], tab: BookingListTab): T[] {
-  return [...rows].sort((a, b) => (tab === 'upcoming' ? a.at - b.at : b.at - a.at));
+// The client can also pick the order in the Bookings filter; that choice then
+// holds on every tab until they reset it.
+export type BookingListOrder = 'soonest' | 'latest';
+
+export function bookingListOrder(tab: BookingListTab, picked: BookingListOrder | null): BookingListOrder {
+  return picked ?? (tab === 'upcoming' ? 'soonest' : 'latest');
+}
+
+export function sortBookingRows<T extends { at: number }>(
+  rows: T[],
+  tab: BookingListTab,
+  picked: BookingListOrder | null = null,
+): T[] {
+  const soonest = bookingListOrder(tab, picked) === 'soonest';
+  return [...rows].sort((a, b) => (soonest ? a.at - b.at : b.at - a.at));
+}
+
+// What a card's status chip says, which is what the Bookings filter picks by.
+// EXPIRED only ever comes from a walk-in request nobody answered.
+export type BookingListStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'COMPLETED'
+  | 'DECLINED'
+  | 'CANCELLED'
+  | 'NO_SHOW'
+  | 'EXPIRED';
+
+// A confirmed booking on a past day did happen, so it reads as Completed, and
+// so does one the shop has marked completed. Earlier today is still Confirmed.
+export function bookingListStatus(
+  b: BookingLike & { no_show?: boolean },
+  now: number,
+): BookingListStatus {
+  if (b.no_show) return 'NO_SHOW';
+  if (
+    b.status === 'CONFIRMED' &&
+    (b.stage === 'completed' || bookingStartMs(b) < startOfDayMs(now))
+  ) {
+    return 'COMPLETED';
+  }
+  return b.status;
+}
+
+// A walk-in the shop accepted sits with the confirmed bookings in the filter.
+export function walkInListStatus(
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED',
+): BookingListStatus {
+  return status === 'ACCEPTED' ? 'CONFIRMED' : status;
+}
+
+// Services are matched by name: the same service at two shops is one choice.
+export function serviceFilterKey(name: string | null | undefined): string {
+  return (name ?? '').trim().toLowerCase();
+}
+
+// The Bookings filter holds what is switched OFF: empty sets show everything.
+export type BookingListFilter = {
+  statuses: ReadonlySet<BookingListStatus>;
+  shops: ReadonlySet<string>;
+  services: ReadonlySet<string>;
+};
+
+export function filterBookingRows<
+  T extends { status: BookingListStatus; shopId: string; serviceKey: string },
+>(rows: T[], hidden: BookingListFilter): T[] {
+  return rows.filter(
+    (r) =>
+      !hidden.statuses.has(r.status) &&
+      !hidden.shops.has(r.shopId) &&
+      !hidden.services.has(r.serviceKey),
+  );
 }
 
 // "Upcoming" while still live (requested/confirmed) and on today-or-later.

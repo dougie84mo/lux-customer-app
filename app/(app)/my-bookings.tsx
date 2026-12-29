@@ -1,13 +1,17 @@
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Appbar,
   Button,
   Card,
   Chip,
+  Divider,
   IconButton,
+  List,
   Menu,
+  Modal,
+  Portal,
   SegmentedButtons,
   Snackbar,
   Text,
@@ -32,14 +36,22 @@ import {
   useRescheduleBookingRequest,
 } from '@/lib/booking';
 import {
+  bookingListOrder,
+  bookingListStatus,
+  filterBookingRows,
   isAppointmentDayReached,
   isBookingAhead,
   isBookingUpcoming,
+  serviceFilterKey,
   sortBookingRows,
+  walkInListStatus,
+  type BookingListOrder,
+  type BookingListStatus,
 } from '@/lib/bookingLogic';
 import { useMyWalkInRequests, type MyWalkInRequest, type WalkInStatus } from '@/lib/walkIn';
 import { isWalkInUpcoming, walkInWhenMs } from '@/lib/walkInLogic';
 import { useFormat } from '@/lib/format';
+import { sheetMaxHeight } from '@/lib/sheet';
 import { CHIP_TINT, withAlpha } from '@/lib/colorAlpha';
 
 // Labels come from booking:myBookings.status.<STATUS>.
@@ -62,12 +74,44 @@ const WALK_IN_STATUS_COLOR: Record<WalkInStatus, string> = {
 type Segment = 'upcoming' | 'past' | 'all';
 
 // The list mixes bookings with walk-in requests (0244), newest time first.
+// `upcoming` = which tab the row sits under. `live` = still going to happen,
+// which is what the number on the Upcoming tab counts: a cancelled visit
+// whose day is still ahead is listed under Upcoming but is not live.
+// `status`, `shopId` and `serviceKey` are what the filter picks by.
+type RowBase = {
+  key: string;
+  at: number;
+  upcoming: boolean;
+  live: boolean;
+  status: BookingListStatus;
+  shopId: string;
+  shopName: string;
+  serviceKey: string;
+  serviceName: string | null;
+};
 type Row =
-  // `upcoming` = which tab the row sits under. `live` = still going to happen,
-  // which is what the number on the Upcoming tab counts: a cancelled visit
-  // whose day is still ahead is listed under Upcoming but is not live.
-  | { kind: 'booking'; key: string; at: number; upcoming: boolean; live: boolean; booking: MyBookingRequest }
-  | { kind: 'walkIn'; key: string; at: number; upcoming: boolean; live: boolean; walkIn: MyWalkInRequest };
+  | (RowBase & { kind: 'booking'; booking: MyBookingRequest })
+  | (RowBase & { kind: 'walkIn'; walkIn: MyWalkInRequest });
+
+// Filter choices in the order the pop-up lists them. Expired is added only
+// when a walk-in request of the client's ran out unanswered.
+const FILTER_STATUSES: BookingListStatus[] = [
+  'PENDING',
+  'CONFIRMED',
+  'COMPLETED',
+  'CANCELLED',
+  'DECLINED',
+  'NO_SHOW',
+];
+
+function toggleInSet<T>(setter: (fn: (prev: Set<T>) => Set<T>) => void, value: T) {
+  setter((prev) => {
+    const next = new Set(prev);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    return next;
+  });
+}
 
 // A booking is live while it's requested/confirmed and its effective time is
 // today or later. Which tab it sits under is isBookingAhead's question (a
@@ -99,8 +143,24 @@ function MyBookingsScreen() {
   const [segment, setSegment] = useState<Segment>('upcoming');
   // Which card's overflow menu is open (FlatList shares one render path).
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The filter holds what is switched OFF, so an empty set shows everything.
+  // `order` is null until the client picks one; then it holds on every tab.
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [hiddenStatuses, setHiddenStatuses] = useState<Set<BookingListStatus>>(new Set());
+  const [hiddenShops, setHiddenShops] = useState<Set<string>>(new Set());
+  const [hiddenServices, setHiddenServices] = useState<Set<string>>(new Set());
+  const [order, setOrder] = useState<BookingListOrder | null>(null);
+  const activeFilterCount =
+    hiddenStatuses.size + hiddenShops.size + hiddenServices.size + (order ? 1 : 0);
+  const narrowed = hiddenStatuses.size + hiddenShops.size + hiddenServices.size > 0;
+  const resetFilters = () => {
+    setHiddenStatuses(new Set());
+    setHiddenShops(new Set());
+    setHiddenServices(new Set());
+    setOrder(null);
+  };
 
-  const { upcomingCount, list } = useMemo(() => {
+  const { upcomingCount, list, statusOptions, shopOptions, serviceOptions } = useMemo(() => {
     const now = Date.now();
     // A walk-in the shop accepted has an appointment, and that appointment is
     // in the bookings list with its real outcome (0299): show the visit once.
@@ -113,6 +173,11 @@ function MyBookingsScreen() {
           at: new Date(b.confirmed_start ?? b.requested_start).getTime(),
           upcoming: isBookingAhead(b, now),
           live: isUpcoming(b),
+          status: bookingListStatus(b, now),
+          shopId: b.business_id,
+          shopName: b.business_name,
+          serviceKey: serviceFilterKey(b.service_name),
+          serviceName: b.service_name,
           booking: b,
         }),
       ),
@@ -125,22 +190,48 @@ function MyBookingsScreen() {
           at: walkInWhenMs(w),
           upcoming: isWalkInUpcoming(w, now),
           live: isWalkInUpcoming(w, now),
+          status: walkInListStatus(w.status),
+          shopId: w.business_id,
+          shopName: w.business_name,
+          serviceKey: serviceFilterKey(w.service_name),
+          serviceName: w.service_name,
           walkIn: w,
         }),
       ),
     ];
+    // The pop-up's choices come from every booking the client has, on any tab.
+    const shops = new Map<string, string>();
+    const services = new Map<string, string | null>();
+    let anyExpired = false;
+    for (const r of all) {
+      shops.set(r.shopId, r.shopName);
+      if (!services.get(r.serviceKey)) services.set(r.serviceKey, r.serviceName);
+      if (r.status === 'EXPIRED') anyExpired = true;
+    }
+    const byLabel = <T extends { label: string }>(a: T, b: T) => a.label.localeCompare(b.label);
+    const kept = filterBookingRows(all, {
+      statuses: hiddenStatuses,
+      shops: hiddenShops,
+      services: hiddenServices,
+    });
     const shown =
       segment === 'upcoming'
-        ? all.filter((r) => r.upcoming)
+        ? kept.filter((r) => r.upcoming)
         : segment === 'past'
-          ? all.filter((r) => !r.upcoming)
-          : all;
-    // Upcoming soonest first; Past and All latest first.
+          ? kept.filter((r) => !r.upcoming)
+          : kept;
+    // Upcoming soonest first; Past and All latest first, unless the client
+    // picked an order in the filter.
     return {
-      upcomingCount: all.filter((r) => r.live).length,
-      list: sortBookingRows(shown, segment),
+      upcomingCount: kept.filter((r) => r.live).length,
+      list: sortBookingRows(shown, segment, order),
+      statusOptions: anyExpired ? [...FILTER_STATUSES, 'EXPIRED' as const] : FILTER_STATUSES,
+      shopOptions: [...shops].map(([id, label]) => ({ id, label })).sort(byLabel),
+      serviceOptions: [...services]
+        .map(([id, name]) => ({ id, label: name ?? t('myBookings.appointment') }))
+        .sort(byLabel),
     };
-  }, [data, walkIns, segment]);
+  }, [data, walkIns, segment, hiddenStatuses, hiddenShops, hiddenServices, order, t]);
 
   const onCheckIn = async (id: string) => {
     try {
@@ -511,6 +602,12 @@ function MyBookingsScreen() {
       <Appbar.Header mode="small" elevated>
         <NotificationBell />
         <Appbar.Content title={t('myBookings.title')} />
+        <Appbar.Action
+          icon="filter-variant"
+          color={activeFilterCount > 0 ? theme.colors.primary : undefined}
+          onPress={() => setFiltersOpen(true)}
+          accessibilityLabel={t('myBookings.filters.open')}
+        />
       </Appbar.Header>
 
       <View style={styles.segmentWrap}>
@@ -567,13 +664,20 @@ function MyBookingsScreen() {
           ListEmptyComponent={
             <View style={styles.center}>
               <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                {segment === 'past'
-                  ? t('myBookings.empty.past')
-                  : segment === 'upcoming'
-                    ? t('myBookings.empty.upcoming')
-                    : t('myBookings.empty.all')}
+                {narrowed
+                  ? t('myBookings.filters.noMatch')
+                  : segment === 'past'
+                    ? t('myBookings.empty.past')
+                    : segment === 'upcoming'
+                      ? t('myBookings.empty.upcoming')
+                      : t('myBookings.empty.all')}
               </Text>
-              {segment !== 'past' && (
+              {narrowed ? (
+                <Button mode="contained-tonal" style={{ marginTop: 16 }} onPress={resetFilters}>
+                  {t('myBookings.filters.resetAll')}
+                </Button>
+              ) : null}
+              {!narrowed && segment !== 'past' && (
                 <Button
                   mode="contained"
                   style={{ marginTop: 16 }}
@@ -587,6 +691,110 @@ function MyBookingsScreen() {
           }
         />
       )}
+
+      <Portal>
+        <Modal
+          visible={filtersOpen}
+          onDismiss={() => setFiltersOpen(false)}
+          contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.elevation.level2 }]}
+        >
+          <View style={styles.modalHeader}>
+            <Text variant="titleLarge" style={styles.modalTitle} numberOfLines={1}>
+              {t('myBookings.filters.title')}
+            </Text>
+            <View style={styles.modalHeaderActions}>
+              <Button compact onPress={resetFilters} disabled={activeFilterCount === 0}>
+                {t('myBookings.filters.reset')}
+              </Button>
+              <Button mode="contained" compact onPress={() => setFiltersOpen(false)}>
+                {t('common:actions.done')}
+              </Button>
+            </View>
+          </View>
+          <ScrollView style={styles.modalScroll}>
+            {/* Sort: the chip that is on is the order the list is in now. */}
+            <Text variant="titleSmall" style={styles.filterHead}>
+              {t('myBookings.filters.sort')}
+            </Text>
+            <View style={styles.filterChips}>
+              {(['soonest', 'latest'] as const).map((o) => (
+                <Chip
+                  key={o}
+                  compact
+                  showSelectedCheck
+                  selected={bookingListOrder(segment, order) === o}
+                  onPress={() => setOrder(o)}
+                  style={styles.filterChip}
+                >
+                  {t(`myBookings.filters.order.${o}`)}
+                </Chip>
+              ))}
+            </View>
+            <Divider style={styles.modalDivider} />
+
+            <FilterSectionHeader
+              title={t('myBookings.filters.status')}
+              allSelected={hiddenStatuses.size === 0}
+              onSelectAll={() => setHiddenStatuses(new Set())}
+              onDeselectAll={() => setHiddenStatuses(new Set(statusOptions))}
+            />
+            <View style={styles.filterChips}>
+              {statusOptions.map((s) => (
+                <Chip
+                  key={s}
+                  compact
+                  showSelectedCheck
+                  selected={!hiddenStatuses.has(s)}
+                  onPress={() => toggleInSet(setHiddenStatuses, s)}
+                  style={styles.filterChip}
+                >
+                  {s === 'EXPIRED' ? t('myBookings.walkIn.status.EXPIRED') : t(`myBookings.status.${s}`)}
+                </Chip>
+              ))}
+            </View>
+
+            {shopOptions.length > 1 ? (
+              <>
+                <Divider style={styles.modalDivider} />
+                <FilterSectionHeader
+                  title={t('myBookings.filters.business')}
+                  allSelected={hiddenShops.size === 0}
+                  onSelectAll={() => setHiddenShops(new Set())}
+                  onDeselectAll={() => setHiddenShops(new Set(shopOptions.map((o) => o.id)))}
+                />
+                {shopOptions.map((o) => (
+                  <FilterRow
+                    key={o.id}
+                    label={o.label}
+                    selected={!hiddenShops.has(o.id)}
+                    onPress={() => toggleInSet(setHiddenShops, o.id)}
+                  />
+                ))}
+              </>
+            ) : null}
+
+            {serviceOptions.length > 1 ? (
+              <>
+                <Divider style={styles.modalDivider} />
+                <FilterSectionHeader
+                  title={t('myBookings.filters.service')}
+                  allSelected={hiddenServices.size === 0}
+                  onSelectAll={() => setHiddenServices(new Set())}
+                  onDeselectAll={() => setHiddenServices(new Set(serviceOptions.map((o) => o.id)))}
+                />
+                {serviceOptions.map((o) => (
+                  <FilterRow
+                    key={o.id || 'none'}
+                    label={o.label}
+                    selected={!hiddenServices.has(o.id)}
+                    onPress={() => toggleInSet(setHiddenServices, o.id)}
+                  />
+                ))}
+              </>
+            ) : null}
+          </ScrollView>
+        </Modal>
+      </Portal>
 
       <RescheduleSheet
         visible={!!rescheduling}
@@ -621,7 +829,77 @@ function MyBookingsScreen() {
   );
 }
 
+// A filter section's title with one button that selects or clears the lot.
+function FilterSectionHeader({
+  title,
+  allSelected,
+  onSelectAll,
+  onDeselectAll,
+}: {
+  title: string;
+  allSelected: boolean;
+  onSelectAll: () => void;
+  onDeselectAll: () => void;
+}) {
+  const { t } = useTranslation('booking');
+  return (
+    <View style={styles.filterHeadRow}>
+      <Text variant="titleSmall" style={styles.filterHead}>
+        {title}
+      </Text>
+      <Button compact mode="text" onPress={allSelected ? onDeselectAll : onSelectAll}>
+        {allSelected ? t('myBookings.filters.deselectAll') : t('myBookings.filters.selectAll')}
+      </Button>
+    </View>
+  );
+}
+
+function FilterRow({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <List.Item
+      title={label}
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      titleStyle={selected ? { color: theme.colors.primary } : undefined}
+      left={(p) => (
+        <List.Icon
+          {...p}
+          icon={selected ? 'checkbox-marked' : 'checkbox-blank-outline'}
+          color={selected ? theme.colors.primary : theme.colors.onSurfaceVariant}
+        />
+      )}
+      style={styles.filterRow}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  modal: { margin: 20, borderRadius: 16, padding: 16, maxHeight: sheetMaxHeight(0.8) },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  modalTitle: { flex: 1 },
+  modalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  modalScroll: { flexGrow: 0 },
+  modalDivider: { marginVertical: 8 },
+  filterHead: { marginTop: 4, marginBottom: 2, opacity: 0.7 },
+  filterHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filterRow: { paddingVertical: 0 },
+  filterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
+  filterChip: { marginBottom: 4 },
   segmentWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   segment: { flex: 1, minWidth: 0 },
   segmentWide: { flex: 1.6, minWidth: 0 },
