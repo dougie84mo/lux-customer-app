@@ -217,7 +217,15 @@ shared with theluxmirror.com (`../prompts/REDIRECT_SPEC.md`, machine-local).
   `lib/bookingLogic.ts` with a Jest case; don't re-derive it in screens.
 - Filters: for *search* filters (Discover) "no filter = all" is the idiom; for
   *manage*-style multi-selects default to all visibly selected with explicit
-  Select/Deselect all.
+  Select/Deselect all. My bookings › "Filter and sort" (build V1, 12/29) uses
+  both: Status is the manage style; Business and Service are search boxes
+  with chips (`components/FilterSearchSelect.tsx`) where nothing picked =
+  all, choices come only from the client's own bookings, and a picked
+  business narrows Service to what was booked there (`serviceKeysAtShops`).
+  The pop-up passes `keepKeyboard` to `FormModal`: scrolling or tapping
+  beside a search list closes neither the list nor the keyboard. Icons inside
+  a Paper `TextInput` put the cursor back in the box when pressed
+  (`forceTextInputFocus`); turn that off on an icon that must not reopen it.
 - Verify: `npx tsc --noEmit` (clean — no Deno files here), `npm test`, `expo lint`.
 
 ---
