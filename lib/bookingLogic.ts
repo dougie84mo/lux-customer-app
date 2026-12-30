@@ -543,7 +543,38 @@ export const BOOKING_UNAVAILABLE_MESSAGE = 'booking:errors.unavailable';
 export type PostgrestErrorLike = {
   code?: string | null;
   message?: string | null;
+  hint?: string | null;
+  details?: string | null;
 };
+
+// 0327: the server refuses a booking, or a move, onto a time the client
+// already holds (a visit or an unanswered request, at any shop). It marks the
+// refusal with hint 'client_time_clash' and puts what is in the way in the
+// details as JSON. Null for any other error.
+export type OwnTimeClash = {
+  kind: 'visit' | 'request';
+  shop: string | null;
+  service: string | null;
+  startsAt: string | null;
+};
+
+export function ownTimeClash(err: PostgrestErrorLike | null | undefined): OwnTimeClash | null {
+  if (!err || err.hint !== 'client_time_clash') return null;
+  let d: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = err.details ? JSON.parse(err.details) : null;
+    if (parsed && typeof parsed === 'object') d = parsed as Record<string, unknown>;
+  } catch {
+    // The marker alone still says what happened; the names are extra.
+  }
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return {
+    kind: d.kind === 'request' ? 'request' : 'visit',
+    shop: text(d.shop),
+    service: text(d.service),
+    startsAt: text(d.starts_at),
+  };
+}
 
 // True only for 0120's entitlement rejection. P0001 alone is far too broad — it
 // is the generic plpgsql RAISE code that every other booking guard uses too — so

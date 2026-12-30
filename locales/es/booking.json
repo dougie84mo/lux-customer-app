@@ -1,6 +1,10 @@
 {
   "errors": {
-    "unavailable": "Este negocio no está aceptando reservas en línea por ahora."
+    "unavailable": "Este negocio no está aceptando reservas en línea por ahora.",
+    "ownTimeTaken": "Ya tienes {{service}} en {{shop}} el {{when}}. Elige otra hora, o cancela o mueve esa cita primero.",
+    "ownTimeTakenNoWhen": "Ya tienes {{service}} en {{shop}} a esa hora. Elige otra hora, o cancela o mueve esa cita primero.",
+    "aBooking": "una cita",
+    "aShop": "un negocio"
   },
   "book": {
     "title": "Reservar cita",

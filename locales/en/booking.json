@@ -1,6 +1,10 @@
 {
   "errors": {
-    "unavailable": "This business isn't taking online bookings right now."
+    "unavailable": "This business isn't taking online bookings right now.",
+    "ownTimeTaken": "You already have {{service}} at {{shop}} on {{when}}. Pick another time, or cancel or move that one first.",
+    "ownTimeTakenNoWhen": "You already have {{service}} at {{shop}} at that time. Pick another time, or cancel or move that one first.",
+    "aBooking": "a booking",
+    "aShop": "a shop"
   },
   "book": {
     "title": "Book appointment",

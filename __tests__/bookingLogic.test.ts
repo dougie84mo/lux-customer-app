@@ -14,6 +14,7 @@ import {
   bookingListStatus,
   filterBookingRows,
   livePicks,
+  ownTimeClash,
   searchFilterOptions,
   serviceFilterKey,
   serviceKeysAtShops,
@@ -690,6 +691,38 @@ describe('filterBookingRows', () => {
         }),
       ),
     ).toEqual(['a']);
+  });
+});
+
+describe('ownTimeClash', () => {
+  const refusal = {
+    code: 'P0001',
+    message: 'You already have Haircut at Lord is JC at that time. Pick another time, or cancel or move that one first.',
+    hint: 'client_time_clash',
+    details: '{"kind": "request", "shop": "Lord is JC", "service": "Haircut", "starts_at": "2026-12-31T14:00:00+00:00"}',
+  };
+
+  it('reads what is in the way from the server refusal', () => {
+    expect(ownTimeClash(refusal)).toEqual({
+      kind: 'request',
+      shop: 'Lord is JC',
+      service: 'Haircut',
+      startsAt: '2026-12-31T14:00:00+00:00',
+    });
+  });
+
+  it('is null for any other refusal', () => {
+    expect(ownTimeClash({ code: 'P0001', message: 'That time is no longer free. Please pick another.' })).toBeNull();
+    expect(ownTimeClash(null)).toBeNull();
+  });
+
+  it('still knows the refusal when the details cannot be read', () => {
+    expect(ownTimeClash({ hint: 'client_time_clash', details: 'not json' })).toEqual({
+      kind: 'visit',
+      shop: null,
+      service: null,
+      startsAt: null,
+    });
   });
 });
 

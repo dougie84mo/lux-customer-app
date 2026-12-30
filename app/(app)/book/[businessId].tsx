@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { useFormat } from '@/lib/format';
 import { tMessage } from '@/lib/i18n';
+import { ownTimeClashText } from '@/lib/ownTimeClashText';
 import { SelectableChip } from '@/components/SelectableChip';
 import { SlotPicker } from '@/components/SlotPicker';
 import { avatarUrl, initialsOf } from '@/lib/avatars';
@@ -466,7 +467,7 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
       // 0120's trigger says "Add a seat to start taking bookings." — copy for the
       // salon owner, never for their client. Only that one rejection is
       // rewritten; every other failure keeps its own message.
-      setFeedback(tMessage(bookingErrorMessage(err, t('book.sendFailed'))) ?? null);
+      setFeedback(ownTimeClashText(err) ?? tMessage(bookingErrorMessage(err, t('book.sendFailed'))) ?? null);
     }
   };
 
@@ -513,7 +514,7 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
         setFeedback(t(`payments:resolved.${resolved}`));
       }
     } catch (err: any) {
-      setFeedback(tMessage(bookingErrorMessage(err, t('book.sendFailed'))) ?? null);
+      setFeedback(ownTimeClashText(err) ?? tMessage(bookingErrorMessage(err, t('book.sendFailed'))) ?? null);
     } finally {
       setPaying(false);
     }

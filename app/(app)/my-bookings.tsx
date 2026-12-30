@@ -35,6 +35,7 @@ import {
   useMyDepositsDue,
   useRescheduleBookingRequest,
 } from '@/lib/booking';
+import { ownTimeClashText } from '@/lib/ownTimeClashText';
 import {
   bookingListOrder,
   bookingListStatus,
@@ -315,7 +316,7 @@ function MyBookingsScreen() {
       setRescheduling(null);
       setFeedback(t('myBookings.feedback.rescheduled'));
     } catch (err: any) {
-      setFeedback(err?.message ?? t('myBookings.feedback.rescheduleFailed'));
+      setFeedback(ownTimeClashText(err) ?? err?.message ?? t('myBookings.feedback.rescheduleFailed'));
     }
   };
 
