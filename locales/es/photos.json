@@ -32,14 +32,14 @@
   "myPhotos": {
     "title": "Mis fotos",
     "emptyTitle": "Todavía no hay fotos",
-    "emptyBody": "Cuando un salón al que le diste permiso capture tu look en el espejo, aparecerá aquí. Tú eliges qué salones pueden tomarte fotos en Cuenta › Fotos y portafolio.",
+    "emptyBody": "Cuando un negocio al que le diste permiso capture tu look en el espejo, aparecerá aquí. Tú eliges qué negocios pueden tomarte fotos en Cuenta › Fotos y portafolio.",
     "deletePhoto": "Borrar foto",
     "deleted": "Foto borrada.",
     "deleteFailed": "No se pudo borrar la foto",
     "takenWithConsent": "tomada con tu permiso (v{{version}})",
     "deleteDialog": {
       "title": "¿Borrar esta foto?",
-      "body": "Se elimina de tus fotos y del registro de tu visita en el salón. No se puede deshacer.",
+      "body": "Se elimina de tus fotos y del registro de tu visita en el negocio. No se puede deshacer.",
       "keep": "Conservar"
     }
   },
@@ -55,7 +55,7 @@
     },
     "neverDialog": {
       "title": "¿No transmitirte nunca?",
-      "body": "Los salones que usan espejos LUX no podrán transmitir ninguna cita en la que estés, y esta solicitud se rechazará.",
+      "body": "Los negocios que usan espejos LUX no podrán transmitir ninguna cita en la que estés, y esta solicitud se rechazará.",
       "confirm": "No transmitirme nunca"
     },
     "onAir": {
@@ -75,7 +75,7 @@
     "done": {
       "declined": "Rechazaste. {{shop}} no transmitirá esta cita.",
       "stopped": "La transmisión se detuvo.",
-      "never": "Listo. Los salones no podrán transmitir tus citas."
+      "never": "Listo. Los negocios no podrán transmitir tus citas."
     },
     "errors": {
       "expired": "Esta solicitud venció.",
@@ -89,7 +89,7 @@
       "saved": "Guardado",
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
     },
-    "salonApp": "la app del salón (Wi-Fi del salón)"
+    "salonApp": "la app del negocio (Wi-Fi del negocio)"
   },
   "training": {
     "title": "Ayuda a mejorar la IA de peinados de LUX",

@@ -16,7 +16,7 @@ export async function openBusinessApp() {
   } catch {
     Alert.alert(
       'LUX Business not installed',
-      'Install the LUX Business app to manage your salon, team, and devices. ' +
+      'Install the LUX Business app to manage your shop, team, and devices. ' +
         'You can sign in there with the same email and password.',
     );
   }

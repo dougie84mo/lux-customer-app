@@ -95,7 +95,7 @@ describe('notificationCopy', () => {
       ),
     ).toEqual({
       title: 'Solicitud sin cita rechazada',
-      body: 'El salón no puede atenderte sin cita en este momento.',
+      body: 'El negocio no puede atenderte sin cita en este momento.',
     });
     expect(
       notificationCopy(

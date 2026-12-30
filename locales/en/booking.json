@@ -45,7 +45,7 @@
       "notes": "Notes"
     },
     "notesLabel": "Notes (optional)",
-    "notesPlaceholder": "Anything the salon should know",
+    "notesPlaceholder": "Anything the shop should know",
     "requestExplainer": "You're requesting an appointment. The business confirms a final time — you'll see the status under Bookings.",
     "sms": {
       "phoneLabel": "Mobile number",
@@ -54,9 +54,9 @@
     },
     "photos": {
       "title": "Mirror photos",
-      "already": "You've already agreed to mirror photos at this salon. Manage it under Account › Photos & portfolio.",
+      "already": "You've already agreed to mirror photos at this shop. Manage it under Account › Photos & portfolio.",
       "howHandled": "How photos are handled",
-      "training": "This salon takes part in LUX's AI improvement programme; you can opt in under Account › Photos & portfolio."
+      "training": "This shop takes part in LUX's AI improvement programme; you can opt in under Account › Photos & portfolio."
     },
     "deposit": {
       "title": "Deposit",
@@ -104,8 +104,8 @@
       "textNoteAlready": "Texts go to {{phone}}. This box is for this shop only. To stop all texts, use Account › Notifications › Text.",
       "emailLabel": "Email me booking updates and reminders",
       "emailNote": "For this shop only. Receipts are not affected.",
-      "photosAskAfter": "After you book, we'll ask whether this salon may take mirror photos of you.",
-      "photosDeclined": "Mirror photos are off at this salon. You can allow them under Account › Photos & portfolio.",
+      "photosAskAfter": "After you book, we'll ask whether this shop may take mirror photos of you.",
+      "photosDeclined": "Mirror photos are off at this shop. You can allow them under Account › Photos & portfolio.",
       "saveFailed": "Your text and email choices for this shop could not be saved. Set them under Account › Notifications."
     },
     "photoAsk": {

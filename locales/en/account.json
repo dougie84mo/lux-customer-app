@@ -4,7 +4,7 @@
     "notifications": "Notifications",
     "notificationsDescription": "Push, email and text messages",
     "mirrorPhotos": "Photos & portfolio",
-    "mirrorPhotosDescription": "Which salons may photograph you, barber portfolios, delete photos",
+    "mirrorPhotosDescription": "Which shops may photograph you, barber portfolios, delete photos",
     "account": "Account",
     "accountSignIn": "Account & sign-in",
     "accountSignInDescription": "Connected accounts, password, delete account",
@@ -23,7 +23,7 @@
     "myPhotos": "My photos",
     "myPhotosDescription": "Mirror photos shared with you",
     "businessApp": "Open business app",
-    "businessAppDescription": "Manage your salon — same login",
+    "businessAppDescription": "Manage your shop — same login",
     "signOut": "Sign out"
   },
   "profile": {
@@ -68,7 +68,7 @@
     "deleteAccount": "Delete account",
     "deleteAccountDescription": "Permanently erase your account and sign-in methods",
     "deleteTitle": "Delete your account?",
-    "deleteBody": "This permanently removes your name, email, phone, photo, saved payment methods, and every way to sign in. It cannot be undone. Your bookings stay in the salon's own records without your identity.",
+    "deleteBody": "This permanently removes your name, email, phone, photo, saved payment methods, and every way to sign in. It cannot be undone. Your bookings stay in the shop's own records without your identity.",
     "deleteConfirmPrompt": "Type {{word}} to confirm.",
     "keepAccount": "Keep account",
     "deleteFailed": "Could not delete account"
@@ -117,7 +117,7 @@
     "category": "What is this about?",
     "categories": {
       "general": "General question",
-      "hardware": "A LUX mirror at a salon",
+      "hardware": "A LUX mirror at a shop",
       "payments": "Paying for an appointment",
       "app": "The app",
       "onboarding": "My account or getting started",

@@ -45,7 +45,7 @@
       "notes": "Notas"
     },
     "notesLabel": "Notas (opcional)",
-    "notesPlaceholder": "Algo que el salón deba saber",
+    "notesPlaceholder": "Algo que el negocio deba saber",
     "requestExplainer": "Estás solicitando una cita. El negocio confirma la hora final; verás el estado en Citas.",
     "sms": {
       "phoneLabel": "Número de celular",
@@ -54,9 +54,9 @@
     },
     "photos": {
       "title": "Fotos del espejo",
-      "already": "Ya aceptaste las fotos del espejo en este salón. Adminístralo en Cuenta › Fotos y portafolio.",
+      "already": "Ya aceptaste las fotos del espejo en este negocio. Adminístralo en Cuenta › Fotos y portafolio.",
       "howHandled": "Cómo se manejan las fotos",
-      "training": "Este salón participa en el programa de mejora de la IA de LUX; puedes participar en Cuenta › Fotos y portafolio."
+      "training": "Este negocio participa en el programa de mejora de la IA de LUX; puedes participar en Cuenta › Fotos y portafolio."
     },
     "deposit": {
       "title": "Depósito",
@@ -104,8 +104,8 @@
       "textNoteAlready": "Los mensajes llegan al {{phone}}. Esta casilla es solo para este negocio. Para dejar de recibir todos los mensajes, ve a Cuenta › Notificaciones › Texto.",
       "emailLabel": "Envíame por correo las novedades y los recordatorios de mis citas",
       "emailNote": "Solo para este negocio. Los recibos no cambian.",
-      "photosAskAfter": "Después de reservar, te preguntaremos si este salón puede tomarte fotos con el espejo.",
-      "photosDeclined": "Las fotos del espejo están desactivadas en este salón. Puedes permitirlas en Cuenta › Fotos y portafolio.",
+      "photosAskAfter": "Después de reservar, te preguntaremos si este negocio puede tomarte fotos con el espejo.",
+      "photosDeclined": "Las fotos del espejo están desactivadas en este negocio. Puedes permitirlas en Cuenta › Fotos y portafolio.",
       "saveFailed": "No se pudieron guardar tus preferencias de mensajes y correo para este negocio. Configúralas en Cuenta › Notificaciones."
     },
     "photoAsk": {
@@ -284,12 +284,12 @@
       "service": "Servicio",
       "barber": "Barbero",
       "wait": "Espera estimada",
-      "note": "El salón tiene 10 minutos para responder. Te avisaremos en cualquier caso.",
+      "note": "El negocio tiene 10 minutos para responder. Te avisaremos en cualquier caso.",
       "send": "Solicitar turno sin cita"
     },
     "status": {
       "pending": {
-        "title": "Esperando al salón…",
+        "title": "Esperando al negocio…",
         "body": "A {{shop}} le quedan {{time}} para responder.",
         "checking": "Consultando con {{shop}}…"
       },

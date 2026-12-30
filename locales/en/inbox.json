@@ -7,8 +7,8 @@
   "copy": {
     "placeholders": {
       "aBusiness": "A business",
-      "yourSalon": "your salon",
-      "yourSalonStart": "Your salon",
+      "yourSalon": "your shop",
+      "yourSalonStart": "Your shop",
       "yourAppointment": "your appointment",
       "theShop": "the shop",
       "theShopStart": "The shop"
@@ -88,7 +88,7 @@
     "categories": {
       "bookings": {
         "title": "Booking activity",
-        "description": "Request received, confirmed, declined, cancelled or changed by the salon"
+        "description": "Request received, confirmed, declined, cancelled or changed by the shop"
       },
       "reminders": {
         "title": "Appointment reminders",
@@ -131,7 +131,7 @@
   },
   "sms": {
     "title": "Text messages",
-    "intro": "Appointment confirmations, reminders and changes from the salons you book with, sent as SMS to the number below. Optional, and never marketing.",
+    "intro": "Appointment confirmations, reminders and changes from the shops you book with, sent as SMS to the number below. Optional, and never marketing.",
     "mobileNumber": "Mobile number",
     "invalidNumber": "Enter a 10-digit US mobile number.",
     "switchOffToChange": "Switch texts off to change the number.",

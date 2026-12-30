@@ -13,7 +13,7 @@
     "title": "LUX Booking",
     "greeting": "Hola, {{name}}",
     "greetingNoName": "¡Hola!",
-    "subtitle": "Reserva tu próxima cita en un salón LUX.",
+    "subtitle": "Reserva tu próxima cita en un negocio LUX.",
     "findBusiness": "Encuentra un negocio para reservar",
     "myBookings": "Mis citas",
     "upcoming": "Próximas",

@@ -7,11 +7,11 @@
   "copy": {
     "placeholders": {
       "aBusiness": "Un negocio",
-      "yourSalon": "tu salón",
-      "yourSalonStart": "Tu salón",
+      "yourSalon": "tu negocio",
+      "yourSalonStart": "Tu negocio",
       "yourAppointment": "tu cita",
-      "theShop": "el salón",
-      "theShopStart": "El salón"
+      "theShop": "el negocio",
+      "theShopStart": "El negocio"
     },
     "bookingConfirmed": {
       "title": "Cita confirmada",
@@ -24,12 +24,12 @@
     },
     "appointmentCancelled": {
       "title": "Cita cancelada",
-      "body": "El salón canceló tu cita."
+      "body": "El negocio canceló tu cita."
     },
     "appointmentRescheduled": {
       "title": "Cita reprogramada",
-      "body": "El salón cambió tu cita a otra hora.",
-      "bodyWithTime": "El salón cambió tu cita para el {{when}}."
+      "body": "El negocio cambió tu cita a otra hora.",
+      "bodyWithTime": "El negocio cambió tu cita para el {{when}}."
     },
     "reminder": {
       "title": "Recordatorio de cita",
@@ -88,7 +88,7 @@
     "categories": {
       "bookings": {
         "title": "Actividad de reservas",
-        "description": "Solicitud recibida, confirmada, rechazada, cancelada o cambiada por el salón"
+        "description": "Solicitud recibida, confirmada, rechazada, cancelada o cambiada por el negocio"
       },
       "reminders": {
         "title": "Recordatorios de citas",
@@ -131,7 +131,7 @@
   },
   "sms": {
     "title": "Mensajes de texto",
-    "intro": "Confirmaciones, recordatorios y cambios de citas de los salones donde reservas, enviados por SMS al número de abajo. Es opcional y nunca es marketing.",
+    "intro": "Confirmaciones, recordatorios y cambios de citas de los negocios donde reservas, enviados por SMS al número de abajo. Es opcional y nunca es marketing.",
     "mobileNumber": "Número de celular",
     "invalidNumber": "Ingresa un número de celular de EE. UU. de 10 dígitos.",
     "switchOffToChange": "Desactiva los mensajes de texto para cambiar el número.",

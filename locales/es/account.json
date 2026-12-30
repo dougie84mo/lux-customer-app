@@ -4,7 +4,7 @@
     "notifications": "Notificaciones",
     "notificationsDescription": "Notificaciones push, correos y mensajes de texto",
     "mirrorPhotos": "Fotos y portafolio",
-    "mirrorPhotosDescription": "Qué salones pueden fotografiarte, portafolios de barberos, eliminar fotos",
+    "mirrorPhotosDescription": "Qué negocios pueden fotografiarte, portafolios de barberos, eliminar fotos",
     "account": "Cuenta",
     "accountSignIn": "Cuenta e inicio de sesión",
     "accountSignInDescription": "Cuentas conectadas, contraseña, eliminar cuenta",
@@ -23,7 +23,7 @@
     "myPhotos": "Mis fotos",
     "myPhotosDescription": "Fotos del espejo compartidas contigo",
     "businessApp": "Abrir la app para negocios",
-    "businessAppDescription": "Administra tu salón con la misma cuenta",
+    "businessAppDescription": "Administra tu negocio con la misma cuenta",
     "signOut": "Cerrar sesión"
   },
   "profile": {
@@ -68,7 +68,7 @@
     "deleteAccount": "Eliminar cuenta",
     "deleteAccountDescription": "Borra tu cuenta y tus formas de iniciar sesión para siempre",
     "deleteTitle": "¿Eliminar tu cuenta?",
-    "deleteBody": "Esto elimina para siempre tu nombre, correo, teléfono, foto, métodos de pago guardados y todas tus formas de iniciar sesión. No se puede deshacer. Tus citas se quedan en los registros del salón, sin tus datos personales.",
+    "deleteBody": "Esto elimina para siempre tu nombre, correo, teléfono, foto, métodos de pago guardados y todas tus formas de iniciar sesión. No se puede deshacer. Tus citas se quedan en los registros del negocio, sin tus datos personales.",
     "deleteConfirmPrompt": "Escribe {{word}} para confirmar.",
     "keepAccount": "Conservar cuenta",
     "deleteFailed": "No se pudo eliminar la cuenta"
@@ -117,7 +117,7 @@
     "category": "¿De qué se trata?",
     "categories": {
       "general": "Pregunta general",
-      "hardware": "Un espejo LUX en un salón",
+      "hardware": "Un espejo LUX en un negocio",
       "payments": "Pagar una cita",
       "app": "La app",
       "onboarding": "Mi cuenta o primeros pasos",
