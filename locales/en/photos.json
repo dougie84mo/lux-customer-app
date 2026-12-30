@@ -32,7 +32,7 @@
   "myPhotos": {
     "title": "My photos",
     "emptyTitle": "No photos yet",
-    "emptyBody": "When a salon you've allowed captures your look on the mirror, it shows up here. You choose which salons may take photos under Settings › Mirror photos.",
+    "emptyBody": "When a salon you've allowed captures your look on the mirror, it shows up here. You choose which salons may take photos under Account › Photos & portfolio.",
     "deletePhoto": "Delete photo",
     "deleted": "Photo deleted.",
     "deleteFailed": "Could not delete photo",

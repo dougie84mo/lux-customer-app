@@ -54,9 +54,9 @@
     },
     "photos": {
       "title": "Mirror photos",
-      "already": "You've already agreed to mirror photos at this salon. Manage it under Settings › Mirror photos.",
+      "already": "You've already agreed to mirror photos at this salon. Manage it under Account › Photos & portfolio.",
       "howHandled": "How photos are handled",
-      "training": "This salon takes part in LUX's AI improvement programme; you can opt in under Settings › Mirror photos."
+      "training": "This salon takes part in LUX's AI improvement programme; you can opt in under Account › Photos & portfolio."
     },
     "deposit": {
       "title": "Deposit",
@@ -101,20 +101,20 @@
       "photosOn": "Mirror photos on",
       "photosOff": "Mirror photos off",
       "textNote": "For this shop only: its booking confirmations, reminders and changes by SMS. Unticked means no texts from this shop.",
-      "textNoteAlready": "Texts go to {{phone}}. This box is for this shop only. To stop all texts, use Settings › Notifications › Text.",
+      "textNoteAlready": "Texts go to {{phone}}. This box is for this shop only. To stop all texts, use Account › Notifications › Text.",
       "emailLabel": "Email me booking updates and reminders",
       "emailNote": "For this shop only. Receipts are not affected.",
       "photosAskAfter": "After you book, we'll ask whether this salon may take mirror photos of you.",
-      "photosDeclined": "Mirror photos are off at this salon. You can allow them under Settings › Mirror photos.",
-      "saveFailed": "Your text and email choices for this shop could not be saved. Set them under Settings › Notifications."
+      "photosDeclined": "Mirror photos are off at this salon. You can allow them under Account › Photos & portfolio.",
+      "saveFailed": "Your text and email choices for this shop could not be saved. Set them under Account › Notifications."
     },
     "photoAsk": {
       "title": "Allow mirror photos?",
       "body": "{{business}} can photograph your finished look on its LUX mirror, so it's in your LUX photos next time.",
-      "changeLater": "You can change this any time under Settings › Mirror photos.",
+      "changeLater": "You can change this any time under Account › Photos & portfolio.",
       "allow": "Allow",
       "notNow": "Not now",
-      "failed": "Could not save your answer. You can set it under Settings › Mirror photos."
+      "failed": "Could not save your answer. You can set it under Account › Photos & portfolio."
     }
   },
   "myBookings": {

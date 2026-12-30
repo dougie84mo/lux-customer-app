@@ -54,9 +54,9 @@
     },
     "photos": {
       "title": "Fotos del espejo",
-      "already": "Ya aceptaste las fotos del espejo en este salón. Adminístralo en Configuración › Fotos del espejo.",
+      "already": "Ya aceptaste las fotos del espejo en este salón. Adminístralo en Cuenta › Fotos y portafolio.",
       "howHandled": "Cómo se manejan las fotos",
-      "training": "Este salón participa en el programa de mejora de la IA de LUX; puedes participar en Ajustes › Fotos del espejo."
+      "training": "Este salón participa en el programa de mejora de la IA de LUX; puedes participar en Cuenta › Fotos y portafolio."
     },
     "deposit": {
       "title": "Depósito",
@@ -101,20 +101,20 @@
       "photosOn": "Fotos del espejo activadas",
       "photosOff": "Fotos del espejo desactivadas",
       "textNote": "Solo para este negocio: sus confirmaciones, recordatorios y cambios de citas por SMS. Si no lo marcas, este negocio no te enviará mensajes.",
-      "textNoteAlready": "Los mensajes llegan al {{phone}}. Esta casilla es solo para este negocio. Para dejar de recibir todos los mensajes, ve a Configuración › Notificaciones › Texto.",
+      "textNoteAlready": "Los mensajes llegan al {{phone}}. Esta casilla es solo para este negocio. Para dejar de recibir todos los mensajes, ve a Cuenta › Notificaciones › Texto.",
       "emailLabel": "Envíame por correo las novedades y los recordatorios de mis citas",
       "emailNote": "Solo para este negocio. Los recibos no cambian.",
       "photosAskAfter": "Después de reservar, te preguntaremos si este salón puede tomarte fotos con el espejo.",
-      "photosDeclined": "Las fotos del espejo están desactivadas en este salón. Puedes permitirlas en Configuración › Fotos del espejo.",
-      "saveFailed": "No se pudieron guardar tus preferencias de mensajes y correo para este negocio. Configúralas en Configuración › Notificaciones."
+      "photosDeclined": "Las fotos del espejo están desactivadas en este salón. Puedes permitirlas en Cuenta › Fotos y portafolio.",
+      "saveFailed": "No se pudieron guardar tus preferencias de mensajes y correo para este negocio. Configúralas en Cuenta › Notificaciones."
     },
     "photoAsk": {
       "title": "¿Permitir fotos del espejo?",
       "body": "{{business}} puede fotografiar tu look final en su espejo LUX para que lo tengas en tus fotos de LUX la próxima vez.",
-      "changeLater": "Puedes cambiarlo cuando quieras en Configuración › Fotos del espejo.",
+      "changeLater": "Puedes cambiarlo cuando quieras en Cuenta › Fotos y portafolio.",
       "allow": "Permitir",
       "notNow": "Ahora no",
-      "failed": "No se pudo guardar tu respuesta. Puedes configurarlo en Configuración › Fotos del espejo."
+      "failed": "No se pudo guardar tu respuesta. Puedes configurarlo en Cuenta › Fotos y portafolio."
     }
   },
   "myBookings": {

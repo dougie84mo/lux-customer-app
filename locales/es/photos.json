@@ -32,7 +32,7 @@
   "myPhotos": {
     "title": "Mis fotos",
     "emptyTitle": "Todavía no hay fotos",
-    "emptyBody": "Cuando un salón al que le diste permiso capture tu look en el espejo, aparecerá aquí. Tú eliges qué salones pueden tomarte fotos en Configuración › Fotos del espejo.",
+    "emptyBody": "Cuando un salón al que le diste permiso capture tu look en el espejo, aparecerá aquí. Tú eliges qué salones pueden tomarte fotos en Cuenta › Fotos y portafolio.",
     "deletePhoto": "Borrar foto",
     "deleted": "Foto borrada.",
     "deleteFailed": "No se pudo borrar la foto",

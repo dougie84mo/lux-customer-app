@@ -14,7 +14,7 @@
       "theShopStart": "El salón"
     },
     "bookingConfirmed": {
-      "title": "Reserva confirmada",
+      "title": "Cita confirmada",
       "body": "{{shop}} confirmó tu cita",
       "bodyWithService": "{{shop}} confirmó tu cita · {{service}}"
     },
