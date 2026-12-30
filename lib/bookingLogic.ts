@@ -259,6 +259,18 @@ export function filterBookingRows<
   );
 }
 
+// How far to slide a sideways row so one item sits in its middle, without
+// sliding past either end. Used by the booking form's row of steps.
+export function centredRowOffset(
+  itemX: number,
+  itemWidth: number,
+  viewportWidth: number,
+  contentWidth: number,
+): number {
+  const max = Math.max(0, contentWidth - viewportWidth);
+  return Math.min(max, Math.max(0, itemX + itemWidth / 2 - viewportWidth / 2));
+}
+
 // The services the filter offers. No business picked: every service in the
 // client's bookings. One or more picked: only the services booked at those
 // businesses (Doug, 12/29), so a client cannot pick a service the picked

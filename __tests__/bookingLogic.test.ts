@@ -1,5 +1,6 @@
 import {
   applyBookingOutcome,
+  centredRowOffset,
   bookingStartMs,
   depositAmountCents,
   depositAppliesAtBooking,
@@ -689,6 +690,25 @@ describe('filterBookingRows', () => {
         }),
       ),
     ).toEqual(['a']);
+  });
+});
+
+describe('centredRowOffset', () => {
+  // A 360-wide screen and a 520-wide row of five steps.
+  it('stays at the start for the first step', () => {
+    expect(centredRowOffset(12, 96, 360, 520)).toBe(0);
+  });
+
+  it('puts a middle step in the middle of the screen', () => {
+    expect(centredRowOffset(220, 80, 360, 520)).toBe(80);
+  });
+
+  it('stops at the end of the row for the last step', () => {
+    expect(centredRowOffset(430, 78, 360, 520)).toBe(160);
+  });
+
+  it('does not slide a row that already fits', () => {
+    expect(centredRowOffset(300, 80, 800, 520)).toBe(0);
   });
 });
 

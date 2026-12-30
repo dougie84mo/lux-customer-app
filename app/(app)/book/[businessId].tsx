@@ -41,6 +41,7 @@ import { useDepositCheckout } from '@/lib/checkout';
 import { DepositMode, useDepositQuote, waitForSaleResolved } from '@/lib/payments';
 import {
   BOOKING_UNAVAILABLE_MESSAGE,
+  centredRowOffset,
   shownServiceFeeCents,
   bookingErrorMessage,
   photoConsentPrompt,
@@ -130,6 +131,23 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   const qc = useQueryClient();
 
   const [step, setStep] = useState(0); // 0 Service · 1 Provider · 2 Time · 3 Confirm · 4 Send
+  // The five steps sit on one row that slides sideways (Doug, 12/29); the row
+  // keeps the step the client is on in view.
+  const stepRow = useRef<ScrollView>(null);
+  const stepSpots = useRef<({ x: number; width: number } | undefined)[]>([]);
+  const stepRowWidth = useRef(0);
+  const stepRowContent = useRef(0);
+  const showStepInRow = useCallback((index: number, animated: boolean) => {
+    const spot = stepSpots.current[index];
+    if (!spot || !stepRowWidth.current) return;
+    stepRow.current?.scrollTo({
+      x: centredRowOffset(spot.x, spot.width, stepRowWidth.current, stepRowContent.current),
+      animated,
+    });
+  }, []);
+  useEffect(() => {
+    showStepInRow(step, true);
+  }, [step, showStepInRow]);
   // A payment made on the Send step: the card sheet through to the server's
   // answer, then the "Deposit paid" card in place of the form.
   const [paying, setPaying] = useState(false);
@@ -684,15 +702,38 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
           contentContainerStyle={styles.scroll}
           header={
             <>
-          {/* Status tabs — jump to any reachable step to change an earlier choice. */}
-          <View style={styles.tabs}>
+          {/* Status tabs, all on one row that slides sideways. Tap any
+              reachable step: an earlier one to change a choice, a later one
+              when everything before it is still filled in. */}
+          <ScrollView
+            ref={stepRow}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={styles.tabsRow}
+            contentContainerStyle={styles.tabs}
+            onLayout={(e) => {
+              stepRowWidth.current = e.nativeEvent.layout.width;
+              showStepInRow(step, false);
+            }}
+            onContentSizeChange={(width) => {
+              stepRowContent.current = width;
+              showStepInRow(step, false);
+            }}
+          >
             {STEPS.map((label, i) => {
               const active = i === step;
               const complete = stepComplete[i] && !active;
               const reachable = canGoToStep(i);
               return (
-                <Chip
+                <View
                   key={label}
+                  onLayout={(e) => {
+                    stepSpots.current[i] = { x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width };
+                    if (active) showStepInRow(i, false);
+                  }}
+                >
+                <Chip
                   compact
                   mode={active ? 'flat' : 'outlined'}
                   icon={complete ? 'check' : undefined}
@@ -706,9 +747,10 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                 >
                   {t('book.stepLabel', { number: i + 1, label: t(`book.steps.${label}`) })}
                 </Chip>
+                </View>
               );
             })}
-          </View>
+          </ScrollView>
             </>
           }
           footer={
@@ -1455,9 +1497,11 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
+  // A sideways ScrollView grows to fill its parent unless told not to.
+  tabsRow: { flexGrow: 0 },
   tabs: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: 4,
     paddingHorizontal: 12,
     paddingTop: 10,
