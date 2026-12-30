@@ -172,6 +172,7 @@
       "clearSearch": "Clear search",
       "openList": "Show the list",
       "closeList": "Close the list",
+      "hideKeyboard": "Hide keyboard",
       "allBusinesses": "Showing all {{total}} businesses",
       "allServices": "Showing all {{total}} services",
       "someShown": "Showing {{selected}} of {{total}}",

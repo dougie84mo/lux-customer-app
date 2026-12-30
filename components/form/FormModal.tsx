@@ -11,6 +11,11 @@
 //    Seen on a Galaxy S23+ 2026-11-28: without the lift the sheet shrank but
 //    stayed centred on the whole screen, with its lower half under the keys.
 //
+// A sheet whose body is a LIST searched by typing (not a form to fill in and
+// save) passes `keepKeyboard`: a drag or a tap on the body then leaves the
+// keyboard up, because the list is scrolled and tapped while typing. It
+// closes the keyboard itself (the keyboard's Done key, or its own button).
+//
 // Copied, not packaged: keep identical in app/ and customer-app/.
 import { ReactNode, RefObject } from 'react';
 import { Platform, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
@@ -27,6 +32,8 @@ export function FormModal({
   dismissable = true,
   maxHeightFraction = 0.88,
   scrollRef,
+  keepKeyboard = false,
+  dismissableBackButton,
 }: {
   /** Pinned above the scrolling body (Cancel / title / Save). */
   header: ReactNode;
@@ -35,6 +42,10 @@ export function FormModal({
   dismissable?: boolean;
   maxHeightFraction?: number;
   scrollRef?: RefObject<ScrollView | null>;
+  /** Scrolling or tapping the body does not put the keyboard away. */
+  keepKeyboard?: boolean;
+  /** Android back closes the sheet even when `dismissable` is false. */
+  dismissableBackButton?: boolean;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -52,6 +63,7 @@ export function FormModal({
       visible
       onDismiss={onDismiss}
       dismissable={dismissable}
+      dismissableBackButton={dismissableBackButton ?? dismissable}
       contentContainerStyle={[
         styles.sheet,
         { backgroundColor: theme.colors.surface, marginBottom: SHEET_MARGIN + lift, maxHeight },
@@ -61,8 +73,8 @@ export function FormModal({
       <ScrollView
         ref={scrollRef}
         style={styles.body}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        keyboardShouldPersistTaps={keepKeyboard ? 'always' : 'handled'}
+        keyboardDismissMode={keepKeyboard ? 'none' : Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
         {children}
       </ScrollView>

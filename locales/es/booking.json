@@ -172,6 +172,7 @@
       "clearSearch": "Borrar búsqueda",
       "openList": "Mostrar la lista",
       "closeList": "Cerrar la lista",
+      "hideKeyboard": "Ocultar teclado",
       "allBusinesses": "Se muestran los {{total}} negocios",
       "allServices": "Se muestran los {{total}} servicios",
       "someShown": "Se muestran {{selected}} de {{total}}",

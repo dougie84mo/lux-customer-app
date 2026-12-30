@@ -8,13 +8,17 @@
 // that matches none of them cannot become a pick. Tapping the box lists them
 // all; typing narrows the list.
 //
-// The list is open or closed by `open`, not by whether the box has the
-// cursor: dragging the list puts the keyboard away (which takes the cursor
-// with it), and the list must stay where it is while it is being scrolled.
+// It behaves as a search field does (Doug, 12/29): scrolling the list or
+// tapping elsewhere in the pop-up closes neither the list nor the keyboard
+// (the pop-up passes `keepKeyboard` to FormModal). The list is open or closed
+// by `open`, not by whether the box has the cursor. The keyboard goes away by
+// its own Done key or by "Hide keyboard" under the box; the arrow in the box
+// closes the list and the keyboard together.
 import { useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
-import { Chip, List, Text, TextInput, useTheme } from 'react-native-paper';
+import { Button, Chip, List, Text, TextInput, useTheme } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
+import { useKeyboardHeight } from '@/components/form/useKeyboardHeight';
 import { searchFilterOptions, type FilterOption } from '@/lib/bookingLogic';
 
 export function FilterSearchSelect({
@@ -43,6 +47,7 @@ export function FilterSearchSelect({
   const { t } = useTranslation('booking');
   const theme = useTheme();
   const [query, setQuery] = useState('');
+  const keyboardUp = useKeyboardHeight() > 0;
 
   const chosen = options.filter((o) => picked.has(o.id));
   const matches = open ? searchFilterOptions(options, query) : [];
@@ -98,7 +103,7 @@ export function FilterSearchSelect({
         accessibilityLabel={placeholder}
         autoCorrect={false}
         autoCapitalize="none"
-        returnKeyType="search"
+        returnKeyType="done"
         onFocus={() => onOpenChange(true)}
         left={<TextInput.Icon icon="magnify" />}
         right={
@@ -124,11 +129,18 @@ export function FilterSearchSelect({
         }
       />
 
-      <Text variant="bodySmall" style={[styles.summary, { color: theme.colors.onSurfaceVariant }]}>
-        {chosen.length === 0
-          ? allLabel
-          : t('myBookings.filters.someShown', { selected: chosen.length, total: options.length })}
-      </Text>
+      <View style={styles.summaryRow}>
+        <Text variant="bodySmall" style={[styles.summary, { color: theme.colors.onSurfaceVariant }]}>
+          {chosen.length === 0
+            ? allLabel
+            : t('myBookings.filters.someShown', { selected: chosen.length, total: options.length })}
+        </Text>
+        {open && keyboardUp ? (
+          <Button compact mode="text" icon="keyboard-close" onPress={() => Keyboard.dismiss()}>
+            {t('myBookings.filters.hideKeyboard')}
+          </Button>
+        ) : null}
+      </View>
 
       {open ? (
         <View>
@@ -166,7 +178,9 @@ export function FilterSearchSelect({
 
 const styles = StyleSheet.create({
   head: { marginTop: 4, marginBottom: 6, opacity: 0.7 },
-  summary: { marginTop: 6 },
+  // The row keeps one height whether or not the button is showing.
+  summaryRow: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
+  summary: { flex: 1 },
   row: { paddingVertical: 0 },
   note: { paddingVertical: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 8 },

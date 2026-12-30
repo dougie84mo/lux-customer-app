@@ -720,6 +720,12 @@ function MyBookingsScreen() {
         {filtersOpen ? (
           <FormModal
             onDismiss={closeFilters}
+            // While a search list is open the pop-up behaves as a search
+            // field does: a tap beside it closes nothing (Doug, 12/29). Done
+            // and the Android back button still close it.
+            dismissable={openFilter === null}
+            dismissableBackButton
+            keepKeyboard
             maxHeightFraction={0.8}
             scrollRef={filterScroll}
             header={
