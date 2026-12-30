@@ -259,6 +259,21 @@ export function filterBookingRows<
   );
 }
 
+// The services the filter offers. No business picked: every service in the
+// client's bookings. One or more picked: only the services booked at those
+// businesses (Doug, 12/29), so a client cannot pick a service the picked
+// business never did for them and be left with an empty list.
+export function serviceKeysAtShops<T extends { shopId: string; serviceKey: string }>(
+  rows: T[],
+  pickedShops: ReadonlySet<string>,
+): Set<string> {
+  const keys = new Set<string>();
+  for (const r of rows) {
+    if (pickedShops.size === 0 || pickedShops.has(r.shopId)) keys.add(r.serviceKey);
+  }
+  return keys;
+}
+
 // Picks that still name a choice. A pick whose last booking has gone would
 // otherwise hide every booking with no chip left to remove.
 export function livePicks(picked: ReadonlySet<string>, optionIds: Iterable<string>): Set<string> {

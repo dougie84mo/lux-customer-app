@@ -44,6 +44,7 @@ import {
   isBookingUpcoming,
   livePicks,
   serviceFilterKey,
+  serviceKeysAtShops,
   sortBookingRows,
   walkInListStatus,
   type BookingListOrder,
@@ -176,7 +177,17 @@ function MyBookingsScreen() {
     setOrder(null);
   };
 
-  const { upcomingCount, list, statusOptions, shopOptions, serviceOptions, shopPicks, servicePicks } = useMemo(() => {
+  const {
+    upcomingCount,
+    list,
+    statusOptions,
+    shopOptions,
+    serviceOptions,
+    serviceTotal,
+    shopPicks,
+    servicePicks,
+    rows: allRows,
+  } = useMemo(() => {
     const now = Date.now();
     // A walk-in the shop accepted has an appointment, and that appointment is
     // in the bookings list with its real outcome (0299): show the visit once.
@@ -227,7 +238,9 @@ function MyBookingsScreen() {
     const byLabel = <T extends { label: string }>(a: T, b: T) => a.label.localeCompare(b.label);
     // A pick whose last booking has gone no longer counts.
     const shopPicks = livePicks(pickedShops, shops.keys());
-    const servicePicks = livePicks(pickedServices, services.keys());
+    // With a business picked, Service offers only what was booked there.
+    const offered = serviceKeysAtShops(all, shopPicks);
+    const servicePicks = livePicks(pickedServices, offered);
     const kept = filterBookingRows(all, {
       hiddenStatuses,
       pickedShops: shopPicks,
@@ -247,12 +260,23 @@ function MyBookingsScreen() {
       statusOptions: anyExpired ? [...FILTER_STATUSES, 'EXPIRED' as const] : FILTER_STATUSES,
       shopOptions: [...shops].map(([id, label]) => ({ id, label })).sort(byLabel),
       serviceOptions: [...services]
+        .filter(([id]) => offered.has(id))
         .map(([id, name]) => ({ id, label: name ?? t('myBookings.appointment') }))
         .sort(byLabel),
+      // Every service the client has, whatever is picked: the section does
+      // not come and go as businesses are picked.
+      serviceTotal: services.size,
       shopPicks,
       servicePicks,
+      rows: all,
     };
   }, [data, walkIns, segment, hiddenStatuses, pickedShops, pickedServices, order, t]);
+  // Picking a business drops, for good, a picked service that business does
+  // not have: it must not come back as a filter when the business is removed.
+  const onPickShops = (next: Set<string>) => {
+    setPickedShops(next);
+    setPickedServices((prev) => livePicks(prev, serviceKeysAtShops(allRows, next)));
+  };
   const narrowed = hiddenStatuses.size + shopPicks.size + servicePicks.size > 0;
   const activeFilterCount =
     hiddenStatuses.size + shopPicks.size + servicePicks.size + (order ? 1 : 0);
@@ -798,20 +822,24 @@ function MyBookingsScreen() {
                   allLabel={t('myBookings.filters.allBusinesses', { total: shopOptions.length })}
                   options={shopOptions}
                   picked={shopPicks}
-                  onChange={setPickedShops}
+                  onChange={onPickShops}
                   open={openFilter === 'shops'}
                   onOpenChange={(o) => (o ? showFilterSection('shops') : setOpenFilter(null))}
                 />
               </View>
             ) : null}
 
-            {serviceOptions.length > 1 ? (
+            {serviceTotal > 1 ? (
               <View onLayout={(e) => (filterSectionY.current.services = e.nativeEvent.layout.y)}>
                 <Divider style={styles.modalDivider} />
                 <FilterSearchSelect
                   title={t('myBookings.filters.service')}
                   placeholder={t('myBookings.filters.searchService')}
-                  allLabel={t('myBookings.filters.allServices', { total: serviceOptions.length })}
+                  allLabel={
+                    serviceOptions.length === 1
+                      ? t('myBookings.filters.oneService')
+                      : t('myBookings.filters.allServices', { total: serviceOptions.length })
+                  }
                   options={serviceOptions}
                   picked={servicePicks}
                   onChange={setPickedServices}

@@ -175,6 +175,7 @@
       "hideKeyboard": "Hide keyboard",
       "allBusinesses": "Showing all {{total}} businesses",
       "allServices": "Showing all {{total}} services",
+      "oneService": "Showing the 1 service booked there",
       "someShown": "Showing {{selected}} of {{total}}",
       "noResults": "Nothing in your bookings matches \"{{query}}\".",
       "removeChoice": "Remove {{name}}",

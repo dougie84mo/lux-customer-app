@@ -175,6 +175,7 @@
       "hideKeyboard": "Ocultar teclado",
       "allBusinesses": "Se muestran los {{total}} negocios",
       "allServices": "Se muestran los {{total}} servicios",
+      "oneService": "Se muestra el único servicio reservado ahí",
       "someShown": "Se muestran {{selected}} de {{total}}",
       "noResults": "Nada en tus reservas coincide con \"{{query}}\".",
       "removeChoice": "Quitar {{name}}",

@@ -15,6 +15,7 @@ import {
   livePicks,
   searchFilterOptions,
   serviceFilterKey,
+  serviceKeysAtShops,
   sortBookingRows,
   staffAppointmentAsBooking,
   walkInListStatus,
@@ -688,6 +689,34 @@ describe('filterBookingRows', () => {
         }),
       ),
     ).toEqual(['a']);
+  });
+});
+
+describe('serviceKeysAtShops', () => {
+  const rows = [
+    { shopId: 'shop-1', serviceKey: 'haircut' },
+    { shopId: 'shop-1', serviceKey: 'beard trim' },
+    { shopId: 'shop-2', serviceKey: 'haircut' },
+    { shopId: 'shop-3', serviceKey: 'manicure' },
+  ];
+  const sorted = (keys: Set<string>) => [...keys].sort();
+
+  it('offers every service when no business is picked', () => {
+    expect(sorted(serviceKeysAtShops(rows, new Set()))).toEqual(['beard trim', 'haircut', 'manicure']);
+  });
+
+  it('offers only the services booked at the picked business', () => {
+    expect(sorted(serviceKeysAtShops(rows, new Set(['shop-3'])))).toEqual(['manicure']);
+    expect(sorted(serviceKeysAtShops(rows, new Set(['shop-1'])))).toEqual(['beard trim', 'haircut']);
+  });
+
+  it('offers the services of every picked business when more than one is picked', () => {
+    expect(sorted(serviceKeysAtShops(rows, new Set(['shop-2', 'shop-3'])))).toEqual(['haircut', 'manicure']);
+  });
+
+  it('with livePicks, drops a picked service the picked business does not have', () => {
+    const offered = serviceKeysAtShops(rows, new Set(['shop-3']));
+    expect([...livePicks(new Set(['haircut', 'manicure']), offered)]).toEqual(['manicure']);
   });
 });
 
