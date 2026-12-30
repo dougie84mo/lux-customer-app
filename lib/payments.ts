@@ -267,6 +267,8 @@ export type MyAppointmentSale = {
   status: SaleStatus;
   gross_cents: number;
   tip_cents: number;
+  /** The Service fee paid on top (build V4); not part of gross_cents. */
+  service_fee_cents?: number;
   created_at: string;
 };
 
@@ -522,6 +524,12 @@ export function useMyDepositApplied(opts: {
   });
 }
 
+// A sale that still stands as the payment for its visit: paid, or paid and
+// then refunded in part (a shop can refund part of a payment since build V4).
+export function isPaidSaleStatus(status: SaleStatus | null | undefined): boolean {
+  return status === 'succeeded' || status === 'partially_refunded';
+}
+
 export function useMyAppointmentSale(appointmentId: string | undefined) {
   return useQuery({
     queryKey: ['my-appointment-sale', appointmentId],
@@ -539,7 +547,12 @@ export function useMyAppointmentSale(appointmentId: string | undefined) {
       if (error) throw error;
       const rows = (data ?? []) as MyAppointmentSale[];
       if (rows.length === 0) return null;
-      return rows.find((r) => r.status === 'succeeded') ?? rows[0];
+      // A payment refunded in part is still the payment for this visit
+      // (isPaidSaleStatus); refunded in full, the visit can be paid again.
+      const sale = rows.find((r) => isPaidSaleStatus(r.status)) ?? rows[0];
+      // The Service fee is in what was charged and not in gross_cents (V4).
+      const fees = await fetchMySaleFees(sale.id);
+      return { ...sale, service_fee_cents: fees.get(sale.id) ?? 0 };
     },
   });
 }

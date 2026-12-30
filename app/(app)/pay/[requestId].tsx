@@ -20,7 +20,13 @@ import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { SelectableChip } from '@/components/SelectableChip';
 import { supabase } from '@/lib/supabase';
 import { useAppointmentCheckout } from '@/lib/checkout';
-import { useMyAppointmentSale, useMyDepositApplied, usePaymentQuote, waitForSaleResolved } from '@/lib/payments';
+import {
+  isPaidSaleStatus,
+  useMyAppointmentSale,
+  useMyDepositApplied,
+  usePaymentQuote,
+  waitForSaleResolved,
+} from '@/lib/payments';
 import { payTotalCents, shownServiceFeeCents } from '@/lib/bookingLogic';
 import { useBusinessPublic } from '@/lib/businessDetail';
 import { useBarberProfile } from '@/lib/barberProfile';
@@ -203,7 +209,7 @@ function PayScreen() {
   const serviceFeeCents = shownServiceFeeCents(feeQuote.data);
   const totalCents = payTotalCents(priceCents, depositCents, tipCents, serviceFeeCents);
   const serviceName = ctx.data?.serviceName ?? serviceNameParam ?? t('labels.appointment');
-  const alreadyPaid = existingSale.data?.status === 'succeeded';
+  const alreadyPaid = isPaidSaleStatus(existingSale.data?.status);
 
   const onPay = async () => {
     if (!ctx.data?.businessId || !appointmentId) return;
@@ -290,7 +296,11 @@ function PayScreen() {
                 <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 2 }}>
                   {serviceName}
                   {existingSale.data
-                    ? ` · ${money(existingSale.data.gross_cents + existingSale.data.tip_cents)}`
+                    ? ` · ${money(
+                        existingSale.data.gross_cents +
+                          existingSale.data.tip_cents +
+                          (existingSale.data.service_fee_cents ?? 0),
+                      )}`
                     : ''}
                 </Text>
 
