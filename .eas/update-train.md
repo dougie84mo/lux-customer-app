@@ -177,3 +177,9 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - 6ba3161 Bookings: a filter button opens "Filter and sort" (Sort, Status, Business, Service).
 - 0f382f4 Bell list: the payment receipt is shown in the app language.
 - decff02 Booking, Confirm step: one fold-down "Your choices for this shop" (texts, email, mirror photos) with a green / orange status line; texts and email saved per shop; a mirror photo pop-up after the first booking at a shop; "By shop" lists under Settings > Notifications. Needs migration 0317 (applied). Not yet seen on a phone.
+
+## 2026-12-29 (2) — runtime 1.0.4 (since cbe4e82): Bookings search filter, Service fee screens and Account wording 12/29 (build V1, V4)
+
+- 6fe65bc, f9edaf1, 0405789, d831865 My bookings, "Filter and sort": Business and Service are search boxes with chips (nothing picked = all); the list and the keyboard stay open on scroll and on a tap beside them; "Hide keyboard" and the keyboard's Done key hide the keyboard; with a business picked, Service offers only that business's services. Passed on the S23 12/29.
+- 1052d76, 590b0b6, a08f758 Build V4, client side: a "Service fee" line on the pay screen and both deposit screens when the shop has the client pay it, the fee on receipts and on the Paid screen, a visit refunded in part still reads Paid. Server deployed 12/29 (0318-0326, create-payment-intent, create-deposit-intent). Every shop is on "You cover", so no fee shows until an owner changes it. NOT yet proven with a sandbox payment.
+- a45ef37 Wording: "Account › Notifications" and "Account › Photos & portfolio" where the text said Settings; Spanish bell list "Cita confirmada".
