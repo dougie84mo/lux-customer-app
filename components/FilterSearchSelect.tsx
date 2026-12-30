@@ -116,6 +116,11 @@ export function FilterSearchSelect({
           ) : open ? (
             <TextInput.Icon
               icon="chevron-up"
+              // Paper puts the cursor back in the box when one of its icons
+              // is pressed while the box has none, and the box opens its list
+              // on getting the cursor: after the keyboard was hidden, this
+              // arrow closed the list and it reopened at once.
+              forceTextInputFocus={false}
               onPress={close}
               accessibilityLabel={t('myBookings.filters.closeList')}
             />
