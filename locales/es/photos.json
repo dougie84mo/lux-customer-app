@@ -4,18 +4,18 @@
   },
   "settingsPhotos": {
     "title": "Fotos del espejo",
-    "salons": "Salones",
-    "intro": "Un salón solo puede tomarte fotos con su espejo LUX mientras esto esté activado para ese salón. Si lo desactivas, no se tomarán más fotos; las que ya existen se borran por separado.",
-    "noSalons": "Todavía no hay salones",
-    "noSalonsDescription": "Los salones que toman fotos con el espejo aparecen aquí después de que reserves con ellos.",
+    "salons": "Negocios",
+    "intro": "Un negocio solo puede tomarte fotos con su espejo LUX mientras esto esté activado para ese negocio. Si lo desactivas, no se tomarán más fotos; las que ya existen se borran por separado.",
+    "noSalons": "Todavía no hay negocios",
+    "noSalonsDescription": "Los negocios que toman fotos con el espejo aparecen aquí después de que reserves con ellos.",
     "allowed": "Fotos permitidas",
     "termsChanged": "Cambiaron los términos de fotos: vuelve a permitirlas para continuar",
     "notAllowed": "Fotos no permitidas",
-    "deleteAtSalon": "Borrar mis fotos en este salón",
+    "deleteAtSalon": "Borrar mis fotos en este negocio",
     "myPhotos": "Mis fotos",
     "myPhotosDescription": "Mira las fotos del espejo que compartieron contigo",
-    "allowedFeedback": "Fotos del espejo permitidas en este salón.",
-    "withdrawnFeedback": "Fotos del espejo retiradas en este salón.",
+    "allowedFeedback": "Fotos del espejo permitidas en este negocio.",
+    "withdrawnFeedback": "Fotos del espejo retiradas en este negocio.",
     "consentUpdateFailed": "No se pudo actualizar tu permiso de fotos del espejo",
     "noPhotosToDelete": "No hay fotos para borrar.",
     "deleted_one": "Se borró {{count}} foto.",
@@ -23,8 +23,8 @@
     "deleteFailed": "No se pudieron borrar las fotos",
     "deleteDialog": {
       "title": "¿Borrar tus fotos en {{shop}}?",
-      "thisSalon": "este salón",
-      "body": "Se eliminan todas las fotos del espejo que te tomaron en este salón, de tus fotos y del registro del salón. No se puede deshacer. Tu permiso de fotos no cambia.",
+      "thisSalon": "este negocio",
+      "body": "Se eliminan todas las fotos del espejo que te tomaron en este negocio, de tus fotos y del registro del negocio. No se puede deshacer. Tu permiso de fotos no cambia.",
       "keep": "Conservar",
       "confirm": "Borrar fotos"
     }
@@ -85,7 +85,7 @@
     "settings": {
       "title": "Transmisiones en vivo",
       "never": "No transmitirme nunca en vivo",
-      "neverDescription": "Los salones que usan espejos LUX no podrán transmitir ninguna cita en la que estés.",
+      "neverDescription": "Los negocios que usan espejos LUX no podrán transmitir ninguna cita en la que estés.",
       "saved": "Guardado",
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo."
     },
@@ -93,7 +93,7 @@
   },
   "training": {
     "title": "Ayuda a mejorar la IA de peinados de LUX",
-    "on": "Activado: los salones que participan pueden tomarte fotogramas de entrenamiento.",
+    "on": "Activado: los negocios que participan pueden tomarte fotogramas de entrenamiento.",
     "off": "Desactivado (predeterminado): no se te toman fotogramas de entrenamiento.",
     "termsChanged": "El texto cambió: vuelve a activarlo para seguir ayudando.",
     "summary": "Permite que LUX entrene su propio modelo de cabello y rostro con fotogramas del espejo. Esto es exactamente lo que aceptas:",

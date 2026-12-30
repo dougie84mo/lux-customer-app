@@ -4,18 +4,18 @@
   },
   "settingsPhotos": {
     "title": "Mirror photos",
-    "salons": "Salons",
-    "intro": "A salon can only photograph you on its LUX mirror while this is on for that salon. Withdrawing stops future photos; delete existing ones separately.",
-    "noSalons": "No salons yet",
+    "salons": "Shops",
+    "intro": "A shop can only photograph you on its LUX mirror while this is on for that shop. Withdrawing stops future photos; delete existing ones separately.",
+    "noSalons": "No shops yet",
     "noSalonsDescription": "Shops that take mirror photos appear here after you book with them.",
     "allowed": "Photos allowed",
     "termsChanged": "Photo terms changed — allow again to continue",
     "notAllowed": "Photos not allowed",
-    "deleteAtSalon": "Delete my photos at this salon",
+    "deleteAtSalon": "Delete my photos at this shop",
     "myPhotos": "My photos",
     "myPhotosDescription": "See the mirror photos shared with you",
-    "allowedFeedback": "Mirror photos allowed at this salon.",
-    "withdrawnFeedback": "Mirror photos withdrawn at this salon.",
+    "allowedFeedback": "Mirror photos allowed at this shop.",
+    "withdrawnFeedback": "Mirror photos withdrawn at this shop.",
     "consentUpdateFailed": "Could not update mirror photo consent",
     "noPhotosToDelete": "No photos to delete.",
     "deleted_one": "Deleted {{count}} photo.",
@@ -23,8 +23,8 @@
     "deleteFailed": "Could not delete photos",
     "deleteDialog": {
       "title": "Delete your photos at {{shop}}?",
-      "thisSalon": "this salon",
-      "body": "Every mirror photo of you at this salon is removed from your photos and from the salon's record. This can't be undone. Your consent setting is not changed.",
+      "thisSalon": "this shop",
+      "body": "Every mirror photo of you at this shop is removed from your photos and from the shop's record. This can't be undone. Your consent setting is not changed.",
       "keep": "Keep",
       "confirm": "Delete photos"
     }
@@ -85,7 +85,7 @@
     "settings": {
       "title": "Live streams",
       "never": "Never live-stream me",
-      "neverDescription": "Salons using LUX mirrors will not be able to stream any appointment you're in.",
+      "neverDescription": "Shops using LUX mirrors will not be able to stream any appointment you're in.",
       "saved": "Saved",
       "saveFailed": "Couldn't save. Try again."
     },
@@ -93,7 +93,7 @@
   },
   "training": {
     "title": "Help improve LUX's hairstyle AI",
-    "on": "On — salons that take part may take training frames of you.",
+    "on": "On — shops that take part may take training frames of you.",
     "off": "Off (default) — no training frames are taken of you.",
     "termsChanged": "The wording changed — switch on again to keep helping.",
     "summary": "Lets LUX train its own hair and face model on still frames from the mirror. Here is exactly what you agree to:",
