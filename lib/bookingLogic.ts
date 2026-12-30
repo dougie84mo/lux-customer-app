@@ -211,22 +211,59 @@ export function serviceFilterKey(name: string | null | undefined): string {
   return (name ?? '').trim().toLowerCase();
 }
 
-// The Bookings filter holds what is switched OFF: empty sets show everything.
+// One choice in a filter section that is searched by typing (shops, services).
+export type FilterOption = { id: string; label: string };
+
+// Lower case, without accents: "peluqueria" finds "Peluquería".
+function searchFold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+// The choices whose name contains what was typed, names that START with it
+// first; nothing typed = every choice, in the order given.
+export function searchFilterOptions<T extends FilterOption>(options: T[], query: string): T[] {
+  const q = searchFold(query);
+  if (!q) return options;
+  const starts: T[] = [];
+  const contains: T[] = [];
+  for (const o of options) {
+    const label = searchFold(o.label);
+    if (label.startsWith(q)) starts.push(o);
+    else if (label.includes(q)) contains.push(o);
+  }
+  return [...starts, ...contains];
+}
+
+// The Bookings filter. Statuses are a fixed list and hold what is switched
+// OFF (empty = every status). Shops and services grow with the client's
+// history and hold what is PICKED (Doug, 12/29): nothing picked = all of
+// them, one or more picked = only those.
 export type BookingListFilter = {
-  statuses: ReadonlySet<BookingListStatus>;
-  shops: ReadonlySet<string>;
-  services: ReadonlySet<string>;
+  hiddenStatuses: ReadonlySet<BookingListStatus>;
+  pickedShops: ReadonlySet<string>;
+  pickedServices: ReadonlySet<string>;
 };
 
 export function filterBookingRows<
   T extends { status: BookingListStatus; shopId: string; serviceKey: string },
->(rows: T[], hidden: BookingListFilter): T[] {
+>(rows: T[], filter: BookingListFilter): T[] {
   return rows.filter(
     (r) =>
-      !hidden.statuses.has(r.status) &&
-      !hidden.shops.has(r.shopId) &&
-      !hidden.services.has(r.serviceKey),
+      !filter.hiddenStatuses.has(r.status) &&
+      (filter.pickedShops.size === 0 || filter.pickedShops.has(r.shopId)) &&
+      (filter.pickedServices.size === 0 || filter.pickedServices.has(r.serviceKey)),
   );
+}
+
+// Picks that still name a choice. A pick whose last booking has gone would
+// otherwise hide every booking with no chip left to remove.
+export function livePicks(picked: ReadonlySet<string>, optionIds: Iterable<string>): Set<string> {
+  const known = new Set(optionIds);
+  return new Set([...picked].filter((id) => known.has(id)));
 }
 
 // "Upcoming" while still live (requested/confirmed) and on today-or-later.

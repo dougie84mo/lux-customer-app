@@ -12,6 +12,8 @@ import {
   bookingListOrder,
   bookingListStatus,
   filterBookingRows,
+  livePicks,
+  searchFilterOptions,
   serviceFilterKey,
   sortBookingRows,
   staffAppointmentAsBooking,
@@ -610,6 +612,35 @@ describe('serviceFilterKey', () => {
   });
 });
 
+describe('searchFilterOptions', () => {
+  const options = [
+    { id: '1', label: 'Barber Kings' },
+    { id: '2', label: 'Lord is JC' },
+    { id: '3', label: 'Peluquería Sol' },
+    { id: '4', label: 'The Barber Shop' },
+  ];
+  const ids = (list: { id: string }[]) => list.map((o) => o.id);
+
+  it('gives every choice, in the order given, when nothing is typed', () => {
+    expect(ids(searchFilterOptions(options, ''))).toEqual(['1', '2', '3', '4']);
+    expect(ids(searchFilterOptions(options, '   '))).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('finds a name whatever its case, and puts names that start with it first', () => {
+    expect(ids(searchFilterOptions(options, 'BARBER'))).toEqual(['1', '4']);
+    expect(ids(searchFilterOptions(options, 'is'))).toEqual(['2']);
+  });
+
+  it('ignores accents on either side', () => {
+    expect(ids(searchFilterOptions(options, 'peluqueria'))).toEqual(['3']);
+    expect(ids(searchFilterOptions(options, 'PELUQUERÍA'))).toEqual(['3']);
+  });
+
+  it('gives nothing when no name matches', () => {
+    expect(searchFilterOptions(options, 'zzz')).toEqual([]);
+  });
+});
+
 describe('filterBookingRows', () => {
   const rows = [
     { key: 'a', status: 'CONFIRMED' as const, shopId: 'shop-1', serviceKey: 'haircut' },
@@ -617,34 +648,56 @@ describe('filterBookingRows', () => {
     { key: 'c', status: 'COMPLETED' as const, shopId: 'shop-2', serviceKey: 'haircut' },
   ];
   const keys = (list: { key: string }[]) => list.map((r) => r.key);
-  const none = { statuses: new Set<never>(), shops: new Set<string>(), services: new Set<string>() };
+  const none = {
+    hiddenStatuses: new Set<never>(),
+    pickedShops: new Set<string>(),
+    pickedServices: new Set<string>(),
+  };
 
-  it('shows everything when nothing is switched off', () => {
+  it('shows everything when no status is off and nothing is picked', () => {
     expect(keys(filterBookingRows(rows, none))).toEqual(['a', 'b', 'c']);
   });
 
   it('hides a status that is switched off', () => {
-    expect(keys(filterBookingRows(rows, { ...none, statuses: new Set(['CANCELLED'] as const) }))).toEqual(['a', 'c']);
+    expect(
+      keys(filterBookingRows(rows, { ...none, hiddenStatuses: new Set(['CANCELLED'] as const) })),
+    ).toEqual(['a', 'c']);
   });
 
-  it('hides a business that is switched off', () => {
-    expect(keys(filterBookingRows(rows, { ...none, shops: new Set(['shop-1']) }))).toEqual(['c']);
+  it('shows only the business that is picked', () => {
+    expect(keys(filterBookingRows(rows, { ...none, pickedShops: new Set(['shop-1']) }))).toEqual(['a', 'b']);
   });
 
-  it('hides a service that is switched off', () => {
-    expect(keys(filterBookingRows(rows, { ...none, services: new Set(['haircut']) }))).toEqual(['b']);
+  it('shows every picked business when more than one is picked', () => {
+    expect(
+      keys(filterBookingRows(rows, { ...none, pickedShops: new Set(['shop-1', 'shop-2']) })),
+    ).toEqual(['a', 'b', 'c']);
+  });
+
+  it('shows only the service that is picked', () => {
+    expect(keys(filterBookingRows(rows, { ...none, pickedServices: new Set(['haircut']) }))).toEqual(['a', 'c']);
   });
 
   it('applies the three together', () => {
     expect(
       keys(
         filterBookingRows(rows, {
-          statuses: new Set(['COMPLETED'] as const),
-          shops: new Set<string>(),
-          services: new Set(['beard trim']),
+          hiddenStatuses: new Set(['COMPLETED'] as const),
+          pickedShops: new Set(['shop-1']),
+          pickedServices: new Set(['haircut']),
         }),
       ),
     ).toEqual(['a']);
+  });
+});
+
+describe('livePicks', () => {
+  it('keeps the picks that still name a choice', () => {
+    expect([...livePicks(new Set(['shop-1', 'shop-9']), ['shop-1', 'shop-2'])]).toEqual(['shop-1']);
+  });
+
+  it('is empty, which shows everything, when no pick names a choice any more', () => {
+    expect(livePicks(new Set(['shop-9']), ['shop-1']).size).toBe(0);
   });
 });
 

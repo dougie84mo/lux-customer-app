@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
@@ -8,9 +8,7 @@ import {
   Chip,
   Divider,
   IconButton,
-  List,
   Menu,
-  Modal,
   Portal,
   SegmentedButtons,
   Snackbar,
@@ -23,6 +21,8 @@ import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { RescheduleSheet } from '@/components/RescheduleSheet';
 import { ReviewSheet } from '@/components/ReviewSheet';
+import { FilterSearchSelect } from '@/components/FilterSearchSelect';
+import { FormModal } from '@/components/form/FormModal';
 import { NotificationBell } from '@/components/NotificationBell';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import {
@@ -42,6 +42,7 @@ import {
   isAppointmentDayReached,
   isBookingAhead,
   isBookingUpcoming,
+  livePicks,
   serviceFilterKey,
   sortBookingRows,
   walkInListStatus,
@@ -51,7 +52,6 @@ import {
 import { useMyWalkInRequests, type MyWalkInRequest, type WalkInStatus } from '@/lib/walkIn';
 import { isWalkInUpcoming, walkInWhenMs } from '@/lib/walkInLogic';
 import { useFormat } from '@/lib/format';
-import { sheetMaxHeight } from '@/lib/sheet';
 import { CHIP_TINT, withAlpha } from '@/lib/colorAlpha';
 
 // Labels come from booking:myBookings.status.<STATUS>.
@@ -143,24 +143,40 @@ function MyBookingsScreen() {
   const [segment, setSegment] = useState<Segment>('upcoming');
   // Which card's overflow menu is open (FlatList shares one render path).
   const [menuFor, setMenuFor] = useState<string | null>(null);
-  // The filter holds what is switched OFF, so an empty set shows everything.
+  // Status holds what is switched OFF, so an empty set shows every status.
+  // Business and Service hold what is PICKED: nothing picked shows them all,
+  // one or more picked shows only those (Doug, 12/29).
   // `order` is null until the client picks one; then it holds on every tab.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [hiddenStatuses, setHiddenStatuses] = useState<Set<BookingListStatus>>(new Set());
-  const [hiddenShops, setHiddenShops] = useState<Set<string>>(new Set());
-  const [hiddenServices, setHiddenServices] = useState<Set<string>>(new Set());
+  const [pickedShops, setPickedShops] = useState<Set<string>>(new Set());
+  const [pickedServices, setPickedServices] = useState<Set<string>>(new Set());
   const [order, setOrder] = useState<BookingListOrder | null>(null);
-  const activeFilterCount =
-    hiddenStatuses.size + hiddenShops.size + hiddenServices.size + (order ? 1 : 0);
-  const narrowed = hiddenStatuses.size + hiddenShops.size + hiddenServices.size > 0;
+  // Tapping a search box brings its section to the top of the pop-up, once the
+  // keyboard is up and the pop-up has taken its smaller height.
+  const filterScroll = useRef<ScrollView | null>(null);
+  const filterSectionY = useRef<{ shops: number; services: number }>({ shops: 0, services: 0 });
+  // Which of the two search lists is open; one at a time.
+  const [openFilter, setOpenFilter] = useState<'shops' | 'services' | null>(null);
+  const closeFilters = () => {
+    setOpenFilter(null);
+    setFiltersOpen(false);
+  };
+  const showFilterSection = (which: 'shops' | 'services') => {
+    setOpenFilter(which);
+    setTimeout(
+      () => filterScroll.current?.scrollTo({ y: filterSectionY.current[which], animated: true }),
+      350,
+    );
+  };
   const resetFilters = () => {
     setHiddenStatuses(new Set());
-    setHiddenShops(new Set());
-    setHiddenServices(new Set());
+    setPickedShops(new Set());
+    setPickedServices(new Set());
     setOrder(null);
   };
 
-  const { upcomingCount, list, statusOptions, shopOptions, serviceOptions } = useMemo(() => {
+  const { upcomingCount, list, statusOptions, shopOptions, serviceOptions, shopPicks, servicePicks } = useMemo(() => {
     const now = Date.now();
     // A walk-in the shop accepted has an appointment, and that appointment is
     // in the bookings list with its real outcome (0299): show the visit once.
@@ -209,10 +225,13 @@ function MyBookingsScreen() {
       if (r.status === 'EXPIRED') anyExpired = true;
     }
     const byLabel = <T extends { label: string }>(a: T, b: T) => a.label.localeCompare(b.label);
+    // A pick whose last booking has gone no longer counts.
+    const shopPicks = livePicks(pickedShops, shops.keys());
+    const servicePicks = livePicks(pickedServices, services.keys());
     const kept = filterBookingRows(all, {
-      statuses: hiddenStatuses,
-      shops: hiddenShops,
-      services: hiddenServices,
+      hiddenStatuses,
+      pickedShops: shopPicks,
+      pickedServices: servicePicks,
     });
     const shown =
       segment === 'upcoming'
@@ -230,8 +249,13 @@ function MyBookingsScreen() {
       serviceOptions: [...services]
         .map(([id, name]) => ({ id, label: name ?? t('myBookings.appointment') }))
         .sort(byLabel),
+      shopPicks,
+      servicePicks,
     };
-  }, [data, walkIns, segment, hiddenStatuses, hiddenShops, hiddenServices, order, t]);
+  }, [data, walkIns, segment, hiddenStatuses, pickedShops, pickedServices, order, t]);
+  const narrowed = hiddenStatuses.size + shopPicks.size + servicePicks.size > 0;
+  const activeFilterCount =
+    hiddenStatuses.size + shopPicks.size + servicePicks.size + (order ? 1 : 0);
 
   const onCheckIn = async (id: string) => {
     try {
@@ -693,25 +717,27 @@ function MyBookingsScreen() {
       )}
 
       <Portal>
-        <Modal
-          visible={filtersOpen}
-          onDismiss={() => setFiltersOpen(false)}
-          contentContainerStyle={[styles.modal, { backgroundColor: theme.colors.elevation.level2 }]}
-        >
-          <View style={styles.modalHeader}>
-            <Text variant="titleLarge" style={styles.modalTitle} numberOfLines={1}>
-              {t('myBookings.filters.title')}
-            </Text>
-            <View style={styles.modalHeaderActions}>
-              <Button compact onPress={resetFilters} disabled={activeFilterCount === 0}>
-                {t('myBookings.filters.reset')}
-              </Button>
-              <Button mode="contained" compact onPress={() => setFiltersOpen(false)}>
-                {t('common:actions.done')}
-              </Button>
-            </View>
-          </View>
-          <ScrollView style={styles.modalScroll}>
+        {filtersOpen ? (
+          <FormModal
+            onDismiss={closeFilters}
+            maxHeightFraction={0.8}
+            scrollRef={filterScroll}
+            header={
+              <View style={styles.modalHeader}>
+                <Text variant="titleLarge" style={styles.modalTitle} numberOfLines={1}>
+                  {t('myBookings.filters.title')}
+                </Text>
+                <View style={styles.modalHeaderActions}>
+                  <Button compact onPress={resetFilters} disabled={activeFilterCount === 0}>
+                    {t('myBookings.filters.reset')}
+                  </Button>
+                  <Button mode="contained" compact onPress={closeFilters}>
+                    {t('common:actions.done')}
+                  </Button>
+                </View>
+              </View>
+            }
+          >
             {/* Sort: the chip that is on is the order the list is in now. */}
             <Text variant="titleSmall" style={styles.filterHead}>
               {t('myBookings.filters.sort')}
@@ -753,47 +779,43 @@ function MyBookingsScreen() {
               ))}
             </View>
 
+            {/* Business and Service grow with the client's history, so they
+                are found by typing and hold what is PICKED: nothing picked =
+                all (Doug, 12/29). Sort and Status are fixed lists and stay
+                chips. */}
             {shopOptions.length > 1 ? (
-              <>
+              <View onLayout={(e) => (filterSectionY.current.shops = e.nativeEvent.layout.y)}>
                 <Divider style={styles.modalDivider} />
-                <FilterSectionHeader
+                <FilterSearchSelect
                   title={t('myBookings.filters.business')}
-                  allSelected={hiddenShops.size === 0}
-                  onSelectAll={() => setHiddenShops(new Set())}
-                  onDeselectAll={() => setHiddenShops(new Set(shopOptions.map((o) => o.id)))}
+                  placeholder={t('myBookings.filters.searchBusiness')}
+                  allLabel={t('myBookings.filters.allBusinesses', { total: shopOptions.length })}
+                  options={shopOptions}
+                  picked={shopPicks}
+                  onChange={setPickedShops}
+                  open={openFilter === 'shops'}
+                  onOpenChange={(o) => (o ? showFilterSection('shops') : setOpenFilter(null))}
                 />
-                {shopOptions.map((o) => (
-                  <FilterRow
-                    key={o.id}
-                    label={o.label}
-                    selected={!hiddenShops.has(o.id)}
-                    onPress={() => toggleInSet(setHiddenShops, o.id)}
-                  />
-                ))}
-              </>
+              </View>
             ) : null}
 
             {serviceOptions.length > 1 ? (
-              <>
+              <View onLayout={(e) => (filterSectionY.current.services = e.nativeEvent.layout.y)}>
                 <Divider style={styles.modalDivider} />
-                <FilterSectionHeader
+                <FilterSearchSelect
                   title={t('myBookings.filters.service')}
-                  allSelected={hiddenServices.size === 0}
-                  onSelectAll={() => setHiddenServices(new Set())}
-                  onDeselectAll={() => setHiddenServices(new Set(serviceOptions.map((o) => o.id)))}
+                  placeholder={t('myBookings.filters.searchService')}
+                  allLabel={t('myBookings.filters.allServices', { total: serviceOptions.length })}
+                  options={serviceOptions}
+                  picked={servicePicks}
+                  onChange={setPickedServices}
+                  open={openFilter === 'services'}
+                  onOpenChange={(o) => (o ? showFilterSection('services') : setOpenFilter(null))}
                 />
-                {serviceOptions.map((o) => (
-                  <FilterRow
-                    key={o.id || 'none'}
-                    label={o.label}
-                    selected={!hiddenServices.has(o.id)}
-                    onPress={() => toggleInSet(setHiddenServices, o.id)}
-                  />
-                ))}
-              </>
+              </View>
             ) : null}
-          </ScrollView>
-        </Modal>
+          </FormModal>
+        ) : null}
       </Portal>
 
       <RescheduleSheet
@@ -854,37 +876,7 @@ function FilterSectionHeader({
   );
 }
 
-function FilterRow({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <List.Item
-      title={label}
-      onPress={onPress}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      titleStyle={selected ? { color: theme.colors.primary } : undefined}
-      left={(p) => (
-        <List.Icon
-          {...p}
-          icon={selected ? 'checkbox-marked' : 'checkbox-blank-outline'}
-          color={selected ? theme.colors.primary : theme.colors.onSurfaceVariant}
-        />
-      )}
-      style={styles.filterRow}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
-  modal: { margin: 20, borderRadius: 16, padding: 16, maxHeight: sheetMaxHeight(0.8) },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -893,11 +885,9 @@ const styles = StyleSheet.create({
   },
   modalTitle: { flex: 1 },
   modalHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  modalScroll: { flexGrow: 0 },
   modalDivider: { marginVertical: 8 },
   filterHead: { marginTop: 4, marginBottom: 2, opacity: 0.7 },
   filterHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  filterRow: { paddingVertical: 0 },
   filterChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
   filterChip: { marginBottom: 4 },
   segmentWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
