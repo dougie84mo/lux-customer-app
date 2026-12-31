@@ -509,7 +509,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 12 },
   flex1: { flex: 1 },
   divider: { marginVertical: 2 },
-  footnote: { marginHorizontal: 16, marginTop: 4, fontSize: 12, lineHeight: 17 },
+  // A note under a card belongs to that card: 8 above it (the card's own 12
+  // less 4), 16 below it, so the next card does not sit on the note.
+  footnote: { marginHorizontal: 16, marginTop: -4, marginBottom: 16, fontSize: 12, lineHeight: 17 },
   error: { marginHorizontal: 16, marginTop: 8 },
 });
 
