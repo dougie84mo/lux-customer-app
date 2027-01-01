@@ -129,7 +129,7 @@ function SettingsPhotosScreen() {
 
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <Card>
-          <Card.Content>
+          <Card.Content style={styles.cardIntro}>
             <Text variant="titleMedium">{t('settingsPhotos.salons')}</Text>
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4 }}>
               {t('settingsPhotos.intro')}
@@ -139,7 +139,9 @@ function SettingsPhotosScreen() {
           {(photoConsents ?? []).length === 0 ? (
             <List.Item
               title={t('settingsPhotos.noSalons')}
+              titleNumberOfLines={2}
               description={t('settingsPhotos.noSalonsDescription')}
+              descriptionNumberOfLines={3}
               left={(p) => <List.Icon {...p} icon="camera-account" />}
             />
           ) : (
@@ -147,6 +149,8 @@ function SettingsPhotosScreen() {
               <View key={c.business_id}>
                 <List.Item
                   title={c.business_name}
+                  titleNumberOfLines={2}
+                  descriptionNumberOfLines={3}
                   description={
                     c.is_current
                       ? t('settingsPhotos.allowed')
@@ -180,7 +184,9 @@ function SettingsPhotosScreen() {
         <Card style={{ marginTop: 16 }}>
           <List.Item
             title={t('settingsPhotos.myPhotos')}
+            titleNumberOfLines={2}
             description={t('settingsPhotos.myPhotosDescription')}
+            descriptionNumberOfLines={3}
             left={(p) => <List.Icon {...p} icon="image-multiple-outline" />}
             right={(p) => <List.Icon {...p} icon="chevron-right" />}
             onPress={() => router.push('/(app)/my-photos')}
@@ -221,6 +227,7 @@ function SettingsPhotosScreen() {
         <Card style={{ marginTop: 16 }}>
           <List.Item
             title={t('training.title')}
+            titleNumberOfLines={3}
             description={
               trainingOn
                 ? t('training.on')
@@ -262,6 +269,7 @@ function SettingsPhotosScreen() {
             </Card.Content>
             <List.Item
               title={t('live.settings.never')}
+              titleNumberOfLines={2}
               description={t('live.settings.neverDescription')}
               descriptionNumberOfLines={3}
               left={(p) => <List.Icon {...p} icon="broadcast-off" />}
@@ -314,6 +322,9 @@ function SettingsPhotosScreen() {
 
 const styles = StyleSheet.create({
   scroll: { padding: 16 },
+  // The first block of a card has no space under it: keep its text off the
+  // divider that follows.
+  cardIntro: { paddingBottom: 12 },
 });
 
 export default withScreenErrorBoundary(SettingsPhotosScreen);

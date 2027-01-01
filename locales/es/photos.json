@@ -3,7 +3,7 @@
     "legalNote": "Aceptas que este salón te tome fotos con el espejo LUX y que se guarden en tus fotos de LUX. (Texto legal en inglés abajo.)"
   },
   "settingsPhotos": {
-    "title": "Fotos del espejo",
+    "title": "Fotos y portafolio",
     "salons": "Negocios",
     "intro": "Un negocio solo puede tomarte fotos con su espejo LUX mientras esto esté activado para ese negocio. Si lo desactivas, no se tomarán más fotos; las que ya existen se borran por separado.",
     "noSalons": "Todavía no hay negocios",
@@ -105,7 +105,7 @@
   "portfolioConsent": {
     "title": "Portafolios de barberos",
     "label": "Permitir que mis barberos muestren mis fotos en su portafolio",
-    "explanation": "Si esto está activado, un barbero de un salón que visites puede elegir fotos de antes y después de tus visitas para mostrarlas en su portafolio público en LUX Booking y en la página web del salón. Tu nombre nunca aparece con ellas. Puedes desactivarlo en cualquier momento y esas fotos se quitarán de los portafolios en un plazo de 24 horas. De cualquier forma, tus fotos del espejo siguen siendo privadas: solo las ven tú y el salón.",
+    "explanation": "Si esto está activado, un barbero de un negocio que visites puede elegir fotos de antes y después de tus visitas para mostrarlas en su portafolio público en LUX Booking y en la página web del negocio. Tu nombre nunca aparece con ellas. Puedes desactivarlo en cualquier momento y esas fotos se quitarán de los portafolios en un plazo de 24 horas. De cualquier forma, tus fotos del espejo siguen siendo privadas: solo las ven tú y el negocio.",
     "on": "Activado: los barberos pueden elegir tus fotos para su portafolio.",
     "off": "Desactivado (predeterminado): tus fotos nunca se muestran en portafolios.",
     "termsChanged": "Cambió el texto: vuelve a activarlo para permitir los portafolios.",

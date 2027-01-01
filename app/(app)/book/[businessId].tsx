@@ -737,7 +737,10 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                 <Chip
                   compact
                   mode={active ? 'flat' : 'outlined'}
-                  icon={complete ? 'check' : undefined}
+                  // A tick only on a step the client can go back to: a later
+                  // step that is greyed out again (an earlier choice changed)
+                  // shows none, even if its own boxes are still ticked.
+                  icon={complete && reachable ? 'check' : undefined}
                   selected={active}
                   showSelectedCheck={false}
                   disabled={!reachable || busy}
