@@ -5,7 +5,7 @@ import type { EnResources } from '@/locales';
 // In-app inbox copy in the app language. Rows in public.notifications are
 // written in ENGLISH by Postgres (app/supabase/migrations: 0033 triggers +
 // reschedule_appointment, 0034 reminders, 0051 message_customer, 0053
-// waitlist, 0141 deposit refunds, 0244 walk-in requests). For the
+// waitlist, 0141 deposit refunds, 0244 walk-in requests, 0330 refunds). For the
 // client-facing types we rebuild the
 // title / body from `type` + `data`, plus the names the server wrote into the
 // English text (the business / service name is not in `data`), matched
@@ -217,6 +217,36 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
         body: t('copy.paymentReceipt.body', {
           amount: formatMoney(cents, 'usd', locale),
           shop: name(m[1], 'the shop', 'theShop'),
+          what,
+        }),
+      };
+    }
+
+    case 'payment_refunded': {
+      // 0330 notify_sale_refunded: coalesce(shop,'The shop') || ' refunded ' || $amount
+      //   || ' · ' || what || '. It usually reaches your card within 5 to 10 business days.'
+      // data.amount_cents = this refund; what = the labels of payment_receipt.
+      const m = /^(.+) refunded \$[\d,]+\.\d{2} · (.+)\. It usually reaches your card within 5 to 10 business days\.$/s.exec(body);
+      const cents = data.amount_cents;
+      const refundTitle = title('Payment refunded', t('copy.paymentRefunded.title'));
+      if (!m || typeof cents !== 'number' || !Number.isFinite(cents)) {
+        return { title: refundTitle, body: n.body };
+      }
+      const what =
+        data.kind === 'deposit' && m[2] === 'Deposit'
+          ? t('copy.saleLabel.deposit')
+          : data.kind === 'no_show_fee' && m[2] === 'No-show fee'
+            ? t('copy.saleLabel.no_show_fee')
+            : data.kind === 'late_cancel_fee' && m[2] === 'Late-cancel fee'
+              ? t('copy.saleLabel.late_cancel_fee')
+              : m[2] === 'Payment'
+                ? t('copy.saleLabel.payment')
+                : m[2];
+      return {
+        title: refundTitle,
+        body: t('copy.paymentRefunded.body', {
+          amount: formatMoney(cents, 'usd', locale),
+          shop: name(m[1], 'The shop', 'theShopStart'),
           what,
         }),
       };

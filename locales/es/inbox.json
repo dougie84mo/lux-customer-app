@@ -71,6 +71,10 @@
       "title": "Recibo de pago",
       "body": "Pagaste {{amount}} en {{shop}} · {{what}}"
     },
+    "paymentRefunded": {
+      "title": "Pago reembolsado",
+      "body": "{{shop}} te reembolsó {{amount}} · {{what}}. Normalmente llega a tu tarjeta en 5 a 10 días hábiles."
+    },
     "saleLabel": {
       "deposit": "Depósito",
       "no_show_fee": "Cargo por no presentarse",

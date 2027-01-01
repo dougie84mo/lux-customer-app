@@ -40,6 +40,9 @@ const TYPE_ICON: Record<string, string> = {
   walk_in_accepted:             'check-circle-outline',
   walk_in_declined:             'close-circle-outline',
   walk_in_expired:              'timer-off-outline',
+  payment_receipt:              'receipt',
+  payment_refunded:             'cash-refund',
+  deposit_refunded:             'cash-refund',
 };
 
 // Where tapping a notification takes you. Live-stream requests open their
@@ -57,6 +60,11 @@ function routeFor(item: NotificationRow): Href {
   }
   const walkIn = walkInNotificationTarget(type, item.data);
   if (walkIn) return { pathname: '/(app)/walk-in/[businessId]', params: walkIn };
+  // A refund opens the receipt of the payment it came from.
+  const saleId = (item.data as { sale_id?: unknown } | null)?.sale_id;
+  if (type === 'payment_refunded' && typeof saleId === 'string') {
+    return { pathname: '/(app)/receipts/[saleId]', params: { saleId } };
+  }
   if (type === 'booking_rescheduled_by_client') return '/(app)/booking-requests';
   if (type === 'booking_cancelled_by_client') return '/(app)/appointments';
   if (type === 'client_checked_in') return '/(app)/appointments';

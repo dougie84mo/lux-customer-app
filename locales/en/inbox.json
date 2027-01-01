@@ -71,6 +71,10 @@
       "title": "Payment receipt",
       "body": "You paid {{amount}} at {{shop}} · {{what}}"
     },
+    "paymentRefunded": {
+      "title": "Payment refunded",
+      "body": "{{shop}} refunded {{amount}} · {{what}}. It usually reaches your card within 5 to 10 business days."
+    },
     "saleLabel": {
       "deposit": "Deposit",
       "no_show_fee": "No-show fee",

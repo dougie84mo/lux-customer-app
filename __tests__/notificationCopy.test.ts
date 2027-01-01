@@ -151,4 +151,28 @@ describe('notificationCopy', () => {
     );
     expect(copy).toEqual({ title: 'Booking confirmed', body: 'Studio Nine confirmed your appointment · Haircut' });
   });
+
+  it('translates a refund (0330) and keeps the English one as stored', () => {
+    const body = 'Lord is JC refunded $47.03 · Haircut. It usually reaches your card within 5 to 10 business days.';
+    const row = { type: 'payment_refunded', title: 'Payment refunded', body, data: { amount_cents: 4703, kind: 'sale' } };
+    expect(notificationCopy(row, 'es')).toEqual({
+      title: 'Pago reembolsado',
+      body: 'Lord is JC te reembolsó $47.03 · Haircut. Normalmente llega a tu tarjeta en 5 a 10 días hábiles.',
+    });
+    expect(notificationCopy(row, 'en')).toEqual({ title: 'Payment refunded', body });
+    const deposit = notificationCopy(
+      {
+        type: 'payment_refunded',
+        title: 'Payment refunded',
+        body: 'The shop refunded $10.84 · Deposit. It usually reaches your card within 5 to 10 business days.',
+        data: { amount_cents: 1084, kind: 'deposit' },
+      },
+      'es',
+    );
+    expect(deposit.body).toBe(
+      'El negocio te reembolsó $10.84 · Depósito. Normalmente llega a tu tarjeta en 5 a 10 días hábiles.',
+    );
+    // No amount in data: as stored.
+    expect(notificationCopy({ ...row, data: {} }, 'es').body).toBe(body);
+  });
 });
