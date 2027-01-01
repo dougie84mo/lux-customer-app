@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { useManualRefresh } from '@/hooks/use-manual-refresh';
 import { Receipt, SaleStatus, useMyReceipts } from '@/lib/payments';
+import { saleChargedCents } from '@/lib/bookingLogic';
 import { useTranslation } from 'react-i18next';
 import { tMessage } from '@/lib/i18n';
 import { useFormat } from '@/lib/format';
@@ -46,7 +47,9 @@ function ReceiptsScreen() {
   const { refreshing, onRefresh } = useManualRefresh(refetch);
 
   const renderItem = ({ item }: { item: Receipt }) => {
-    const total = item.gross_cents + item.tip_cents + item.service_fee_cents;
+    // What the card was charged: on a balance paid after a deposit the
+    // deposit is off the price (it has its own line in this list).
+    const total = saleChargedCents(item, item.deposit_applied_cents);
     const status = statusMeta(item.status);
     return (
       <Card

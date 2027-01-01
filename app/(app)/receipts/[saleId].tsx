@@ -14,6 +14,7 @@ import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
 import { avatarUrl, initialsOf } from '@/lib/avatars';
 import { useMyBookingRequests } from '@/lib/booking';
 import { SaleStatus, useReceiptDetail } from '@/lib/payments';
+import { saleChargedCents } from '@/lib/bookingLogic';
 import { useSaleLines } from '@/lib/products';
 import { receiptBreakdown, retailLines } from '@/lib/productsLogic';
 import { useTranslation } from 'react-i18next';
@@ -67,7 +68,8 @@ function ReceiptDetailScreen() {
   })();
 
   const status = data ? statusMeta(data.status) : null;
-  const total = data ? data.gross_cents + data.tip_cents + data.service_fee_cents : 0;
+  // What the card was charged: a deposit paid earlier comes off the price.
+  const total = data ? saleChargedCents(data, data.deposit_applied_cents) : 0;
   // 0247: a sale with products on it gets a Products line (itemised from
   // my_sale_lines) and a Sales tax line. The lines are only fetched for those
   // sales; if that read fails the totals still show, just not itemised.
@@ -188,6 +190,12 @@ function ReceiptDetailScreen() {
                 <View style={styles.line}>
                   <Text variant="bodyMedium">{t('labels.serviceFee')}</Text>
                   <Text variant="bodyMedium">{money(data.service_fee_cents)}</Text>
+                </View>
+              ) : null}
+              {data.deposit_applied_cents > 0 ? (
+                <View style={styles.line}>
+                  <Text variant="bodyMedium">{t('labels.depositPaid')}</Text>
+                  <Text variant="bodyMedium">−{money(data.deposit_applied_cents)}</Text>
                 </View>
               ) : null}
               <Divider style={{ marginVertical: 10 }} />

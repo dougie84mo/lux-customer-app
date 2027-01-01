@@ -156,7 +156,9 @@ const styles = StyleSheet.create({
   sectionTitle: { flex: 1, fontWeight: '700' },
   item: { marginTop: 8 },
   recShop: { marginTop: 4, marginLeft: 4 },
-  emptyTitle: { fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  // Full width (alignSelf 'stretch'): a bold centred line sized to its own
+  // words lost its last word on Android (see pay/[requestId].tsx).
+  emptyTitle: { alignSelf: 'stretch', fontWeight: '700', marginTop: 12, textAlign: 'center' },
   emptyBody: { marginTop: 6, textAlign: 'center' },
   emptyButton: { marginTop: 16 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },

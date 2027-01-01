@@ -24,6 +24,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
+import { WrappingTextButton } from '@/components/WrappingTextButton';
 import { useFormat } from '@/lib/format';
 import { tMessage } from '@/lib/i18n';
 import { ownTimeClashText } from '@/lib/ownTimeClashText';
@@ -644,7 +645,7 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
         </View>
       ) : entitlement === 'disabled' ? (
         <View style={styles.center}>
-          <Text variant="titleMedium" style={{ fontWeight: '700', textAlign: 'center' }}>
+          <Text variant="titleMedium" style={styles.centerTitle}>
             {t('book.notTaking.title')}
           </Text>
           <Text
@@ -1363,8 +1364,9 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                           : t('payments:deposit.payDeposit')}
                     </Button>
                     {canPrepayFull ? (
-                      <Button
-                        mode="text"
+                      // Not a Paper Button: its label is one line and cut
+                      // the amount off ("… ($47.03 with the Ser…"). This wraps.
+                      <WrappingTextButton
                         style={styles.secondaryBtn}
                         disabled={busy || !nativeAvailable || fullQuote.isFetching}
                         onPress={() => onPay('full')}
@@ -1372,7 +1374,7 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
                         {fullQuote.data && fullFeeCents > 0
                           ? t('payments:deposit.prepayFullWithFee', { amount: f.money(fullQuote.data.amountCents) })
                           : t('payments:deposit.prepayFull')}
-                      </Button>
+                      </WrappingTextButton>
                     ) : null}
                     <Button
                       mode="outlined"
@@ -1554,7 +1556,10 @@ const styles = StyleSheet.create({
   paidBadgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   paidBadge: { backgroundColor: '#2e7d32' },
   paidLabel: { color: '#2e7d32', fontWeight: '700', marginLeft: 6 },
-  doneTitle: { fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  // Full width (alignSelf 'stretch'): a bold centred line sized to its own
+  // words lost its last word on Android (see pay/[requestId].tsx).
+  doneTitle: { alignSelf: 'stretch', fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  centerTitle: { alignSelf: 'stretch', fontWeight: '700', textAlign: 'center' },
   doneBody: { marginTop: 6, textAlign: 'center' },
   doneBtn: { marginTop: 16 },
   tag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },

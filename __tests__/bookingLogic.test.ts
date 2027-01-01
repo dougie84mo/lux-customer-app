@@ -914,3 +914,49 @@ describe('Service fee on the pay screen (build V4)', () => {
     expect(payTotalCents(3500, 3500, 500, 0)).toBe(500);
   });
 });
+
+describe('What a payment charged after a deposit (build V4)', () => {
+  const { depositAppliedBySale, saleChargedCents } = require('../lib/bookingLogic');
+  const row = (over: Record<string, unknown>) => ({
+    id: 'x',
+    kind: 'sale',
+    status: 'succeeded',
+    appointment_id: 'appt-1',
+    gross_cents: 4500,
+    created_at: '2027-01-01T21:31:08Z',
+    ...over,
+  });
+  const deposit = row({ id: 'dep', kind: 'deposit', gross_cents: 1000, created_at: '2027-01-01T21:27:33Z' });
+  const balance = row({ id: 'bal' });
+
+  it('takes the deposit off the balance sale: $45.00 + $1.69 fee, $10.00 deposit, charged $36.69', () => {
+    const applied = depositAppliedBySale([balance, deposit]);
+    expect(applied.get('bal')).toBe(1000);
+    expect(applied.has('dep')).toBe(false);
+    expect(saleChargedCents({ gross_cents: 4500, tip_cents: 0, service_fee_cents: 169 }, 1000)).toBe(3669);
+  });
+
+  it('a sale with no deposit is the price, the tip and the fee', () => {
+    expect(depositAppliedBySale([balance]).size).toBe(0);
+    expect(saleChargedCents({ gross_cents: 4500, tip_cents: 500, service_fee_cents: 203 }, 0)).toBe(5203);
+    expect(saleChargedCents({ gross_cents: 4500, tip_cents: 0 }, 0)).toBe(4500);
+  });
+
+  it('leaves out a deposit that was refunded, is for another visit, or came later', () => {
+    expect(depositAppliedBySale([balance, { ...deposit, status: 'refunded' }]).size).toBe(0);
+    expect(depositAppliedBySale([balance, { ...deposit, appointment_id: 'appt-2' }]).size).toBe(0);
+    expect(depositAppliedBySale([balance, { ...deposit, created_at: '2027-01-01T22:00:00Z' }]).size).toBe(0);
+    expect(depositAppliedBySale([{ ...balance, appointment_id: null }, { ...deposit, appointment_id: null }]).size).toBe(0);
+  });
+
+  it('adds up several deposits and never takes off more than the price', () => {
+    const second = { ...deposit, id: 'dep2', gross_cents: 500, created_at: '2027-01-01T21:28:00Z' };
+    expect(depositAppliedBySale([balance, deposit, second]).get('bal')).toBe(1500);
+    expect(depositAppliedBySale([balance, { ...deposit, gross_cents: 9000 }]).get('bal')).toBe(4500);
+  });
+
+  it('only a visit payment has a deposit taken off, not a fee or another deposit', () => {
+    const fee = row({ id: 'fee', kind: 'no_show_fee' });
+    expect(depositAppliedBySale([fee, deposit]).size).toBe(0);
+  });
+});

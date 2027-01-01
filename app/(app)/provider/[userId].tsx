@@ -234,7 +234,9 @@ const styles = StyleSheet.create({
   tileImg: { width: '100%', height: '100%' },
   pairBadge: { position: 'absolute', top: 6, right: 6, borderRadius: 10, padding: 3 },
   header: { alignItems: 'center', paddingVertical: 8 },
-  name: { fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  // Full width (alignSelf 'stretch'): a bold centred line sized to its own
+  // words lost its last word on Android (see pay/[requestId].tsx).
+  name: { alignSelf: 'stretch', fontWeight: '700', marginTop: 12, textAlign: 'center' },
   ratingRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   bio: { marginTop: 20 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },

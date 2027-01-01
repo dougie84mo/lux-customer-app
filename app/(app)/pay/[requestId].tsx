@@ -27,7 +27,7 @@ import {
   usePaymentQuote,
   waitForSaleResolved,
 } from '@/lib/payments';
-import { payTotalCents, shownServiceFeeCents } from '@/lib/bookingLogic';
+import { payTotalCents, saleChargedCents, shownServiceFeeCents } from '@/lib/bookingLogic';
 import { useBusinessPublic } from '@/lib/businessDetail';
 import { useBarberProfile } from '@/lib/barberProfile';
 import { avatarUrl, initialsOf } from '@/lib/avatars';
@@ -290,19 +290,20 @@ function PayScreen() {
                     {t('labels.paid')}
                   </Text>
                 </View>
-                <Text variant="titleMedium" style={{ fontWeight: '700', marginTop: 8, textAlign: 'center' }}>
+                <Text variant="titleMedium" style={styles.paidTitle}>
                   {t('pay.youPaid', { business: businessDisplayName })}
                 </Text>
-                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 2 }}>
+                {/* What the card was charged: a deposit paid earlier is off
+                    the price (the sale row holds the full price). */}
+                <Text variant="bodySmall" style={[styles.paidLine, { color: theme.colors.onSurfaceVariant }]}>
                   {serviceName}
-                  {existingSale.data
-                    ? ` · ${money(
-                        existingSale.data.gross_cents +
-                          existingSale.data.tip_cents +
-                          (existingSale.data.service_fee_cents ?? 0),
-                      )}`
-                    : ''}
+                  {existingSale.data ? ` · ${money(saleChargedCents(existingSale.data, depositCents))}` : ''}
                 </Text>
+                {existingSale.data && depositCents > 0 ? (
+                  <Text variant="bodySmall" style={[styles.paidLine, { color: theme.colors.onSurfaceVariant }]}>
+                    {t('labels.depositPaid')} −{money(depositCents)}
+                  </Text>
+                ) : null}
 
                 {providerDisplayName ? (
                   <View style={styles.providerRow}>
@@ -506,6 +507,14 @@ const styles = StyleSheet.create({
   banner: { marginBottom: 12 },
   card: { marginBottom: 12 },
   paidContent: { alignItems: 'center', paddingVertical: 16 },
+  // Full width on purpose (alignSelf 'stretch'): in a centred column a Text is
+  // only as wide as its own words. On a Galaxy S23 this bold line lost its
+  // last word that way ("You paid Lord is", the "JC" gone): the width Android
+  // worked out was a touch too small, so the word wrapped to a second line
+  // that had no height. Not seen on iPhone. At the column's full width the
+  // words have room; textAlign keeps them centred.
+  paidTitle: { alignSelf: 'stretch', fontWeight: '700', marginTop: 8, textAlign: 'center' },
+  paidLine: { alignSelf: 'stretch', marginTop: 2, textAlign: 'center' },
   paidBadgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   providerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   lineRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },

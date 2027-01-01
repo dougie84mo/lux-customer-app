@@ -740,7 +740,9 @@ const styles = StyleSheet.create({
   centerBody: { marginTop: 6, textAlign: 'center' },
   centerButton: { marginTop: 20 },
   statusScroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  statusTitle: { fontWeight: '700', marginTop: 16, textAlign: 'center' },
+  // Full width (alignSelf 'stretch'): a bold centred line sized to its own
+  // words lost its last word on Android (see pay/[requestId].tsx).
+  statusTitle: { alignSelf: 'stretch', fontWeight: '700', marginTop: 16, textAlign: 'center' },
   statusBody: { marginTop: 8, textAlign: 'center' },
   statusExtra: { marginTop: 4, textAlign: 'center' },
   statusSpinner: { marginTop: 16 },

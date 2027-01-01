@@ -374,6 +374,61 @@ export function payTotalCents(
   return paymentBalanceCents(priceCents, depositCents, tipCents) + Math.max(0, serviceFeeCents);
 }
 
+// --- What a card payment charged after a deposit (build V4) ---------------
+//
+// A visit with a deposit is two sales: the deposit, and later the balance.
+// The balance sale's gross_cents is the FULL price (the shop's ledger credits
+// the whole service), and the server charges it less the deposits standing
+// at that moment: the appointment's succeeded kind='deposit' sales
+// (create-payment-intent). So "what I paid" for that sale is not
+// gross + tip + fee; the deposit comes off first. The same rule here, so the
+// Paid screen, the Payments list and the receipt say what the card was
+// charged and the two receipts of one visit add up to what the client paid.
+export type SaleForDeposit = {
+  id: string;
+  kind: string;
+  status: string;
+  appointment_id: string | null;
+  gross_cents: number;
+  created_at: string;
+};
+
+/** sale id → the deposit taken off that sale's price. Only a visit's own
+ *  payment (kind 'sale') has one; deposits paid before it, still standing. */
+export function depositAppliedBySale(rows: SaleForDeposit[]): Map<string, number> {
+  const applied = new Map<string, number>();
+  for (const sale of rows) {
+    if (sale.kind !== 'sale' || !sale.appointment_id) continue;
+    const paidAt = new Date(sale.created_at).getTime();
+    const deposits = rows
+      .filter(
+        (d) =>
+          d.kind === 'deposit' &&
+          d.status === 'succeeded' &&
+          d.appointment_id === sale.appointment_id &&
+          new Date(d.created_at).getTime() < paidAt,
+      )
+      .reduce((sum, d) => sum + Math.max(0, d.gross_cents || 0), 0);
+    const cents = Math.min(deposits, Math.max(0, sale.gross_cents || 0));
+    if (cents > 0) applied.set(sale.id, cents);
+  }
+  return applied;
+}
+
+/** What the card was charged for one sale: the price less the deposit already
+ *  paid, the tip, and the Service fee on top. */
+export function saleChargedCents(
+  sale: { gross_cents: number; tip_cents: number; service_fee_cents?: number | null },
+  depositAppliedCents: number,
+): number {
+  return payTotalCents(
+    sale.gross_cents || 0,
+    Math.max(0, depositAppliedCents || 0),
+    sale.tip_cents || 0,
+    sale.service_fee_cents ?? 0,
+  );
+}
+
 // --- Text messages (0174) -------------------------------------------------
 
 // Normalise what a person types into a US/Canada mobile number in E.164 form,

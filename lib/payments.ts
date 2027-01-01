@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { supabase } from './supabase';
+import { depositAppliedBySale, type SaleForDeposit } from './bookingLogic';
 
 // Client → business appointment payments (Stripe Connect). This app is a pure
 // RPC/edge-function consumer; the heavy lifting (PaymentIntent on the platform,
@@ -298,6 +299,21 @@ async function fetchMySaleFees(saleId: string | null): Promise<Map<string, numbe
   return fees;
 }
 
+// Service names of visits the SHOP put on the calendar for me (walk-ins,
+// visits staff scheduled): those have no booking request of mine, so the
+// request lookup finds nothing for them. my_staff_appointments() (0299) is
+// the client's own read of exactly those visits. appointment id → name.
+// A failed read leaves those lines without a service name, as before.
+async function fetchStaffMadeServiceNames(): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const { data, error } = await supabase.rpc('my_staff_appointments');
+  if (error) return names;
+  for (const a of (data ?? []) as { appointment_id: string | null; service_name: string | null }[]) {
+    if (a.appointment_id && a.service_name) names.set(a.appointment_id, a.service_name);
+  }
+  return names;
+}
+
 export type Receipt = {
   id: string;
   kind: string; // 'sale' | 'deposit' | 'no_show_fee' | 'late_cancel_fee' | …
@@ -306,6 +322,9 @@ export type Receipt = {
   tip_cents: number;
   // What I paid on top of the price for paying by card (build V4); 0 = none.
   service_fee_cents: number;
+  // The deposit taken off this sale's price before the card was charged
+  // (depositAppliedBySale); 0 on everything but a balance after a deposit.
+  deposit_applied_cents: number;
   currency: string;
   created_at: string;
   businessName: string | null;
@@ -331,6 +350,7 @@ export function useMyReceipts() {
       }[];
       if (rows.length === 0) return [];
       const fees = await fetchMySaleFees(null);
+      const depositApplied = depositAppliedBySale(rows);
 
       // appointment → service_id, via my own booking_requests (RLS select-own).
       const apptIds = [...new Set(rows.map((r) => r.appointment_id).filter(Boolean))] as string[];
@@ -345,6 +365,10 @@ export function useMyReceipts() {
           if (b.appointment_id) apptToServiceId.set(b.appointment_id, b.service_id);
         }
       }
+      // Visits the shop made for me have no request: ask for those by name.
+      const staffMadeNames = apptIds.some((id) => !apptToServiceId.has(id))
+        ? await fetchStaffMadeServiceNames()
+        : new Map<string, string>();
 
       // business → name + (service_id → name), via public RPCs.
       const bizIds = [...new Set(rows.map((r) => r.business_id).filter(Boolean))] as string[];
@@ -366,7 +390,10 @@ export function useMyReceipts() {
 
       return rows.map((r) => {
         const serviceId = r.appointment_id ? apptToServiceId.get(r.appointment_id) ?? null : null;
-        const serviceName = serviceId ? svcName.get(r.business_id)?.get(serviceId) ?? null : null;
+        const serviceName =
+          (serviceId ? svcName.get(r.business_id)?.get(serviceId) : null) ??
+          (r.appointment_id ? staffMadeNames.get(r.appointment_id) : null) ??
+          null;
         return {
           id: r.id,
           kind: r.kind,
@@ -374,6 +401,7 @@ export function useMyReceipts() {
           gross_cents: r.gross_cents,
           tip_cents: r.tip_cents,
           service_fee_cents: fees.get(r.id) ?? 0,
+          deposit_applied_cents: depositApplied.get(r.id) ?? 0,
           currency: r.currency,
           created_at: r.created_at,
           businessName: bizName.get(r.business_id) ?? null,
@@ -403,6 +431,9 @@ export type ReceiptDetail = {
   tax_cents: number;
   // What I paid on top of the price for paying by card (build V4); 0 = none.
   service_fee_cents: number;
+  // The deposit taken off this sale's price before the card was charged; 0 on
+  // everything but a balance paid after a deposit.
+  deposit_applied_cents: number;
   processing_fee_cents: number;
   platform_fee_cents: number;
   currency: string;
@@ -468,6 +499,18 @@ export function useReceiptDetail(saleId: string | undefined) {
             ((svcs ?? []) as { id: string; name: string }[]).find((x) => x.id === serviceId)?.name ??
             null;
         }
+        // A visit the shop made for me has no request to read the service from.
+        if (!serviceName && apptId) {
+          serviceName = (await fetchStaffMadeServiceNames()).get(apptId) ?? null;
+        }
+      }
+
+      // A balance paid after a deposit: the deposit came off the price before
+      // the card was charged. Worked out from my own sales, like the list.
+      let depositAppliedCents = 0;
+      if (s.kind === 'sale' && s.appointment_id) {
+        const { data: mine } = await supabase.rpc('my_sales', { p_sale_id: null });
+        depositAppliedCents = depositAppliedBySale((mine ?? []) as SaleForDeposit[]).get(s.id) ?? 0;
       }
 
       return {
@@ -479,6 +522,7 @@ export function useReceiptDetail(saleId: string | undefined) {
         retail_cents: s.retail_cents ?? 0,
         tax_cents: s.tax_cents ?? 0,
         service_fee_cents: (await fetchMySaleFees(s.id)).get(s.id) ?? 0,
+        deposit_applied_cents: depositAppliedCents,
         processing_fee_cents: s.processing_fee_cents ?? 0,
         platform_fee_cents: s.platform_fee_cents ?? 0,
         currency: s.currency,

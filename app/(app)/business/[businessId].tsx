@@ -746,7 +746,9 @@ const styles = StyleSheet.create({
   noticeRow: { flexDirection: 'row', alignItems: 'flex-start' },
   scroll: { padding: 16, paddingBottom: 32 },
   header: { alignItems: 'center', paddingVertical: 8 },
-  bizName: { fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  // Full width (alignSelf 'stretch'): a bold centred line sized to its own
+  // words lost its last word on Android (see pay/[requestId].tsx).
+  bizName: { alignSelf: 'stretch', fontWeight: '700', marginTop: 12, textAlign: 'center' },
   typeChip: { marginTop: 8 },
   cta: { marginTop: 20 },
   // Book + Walk in side by side when both fit; the second wraps under the

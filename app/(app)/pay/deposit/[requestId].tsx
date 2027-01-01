@@ -15,6 +15,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { withScreenErrorBoundary } from '@/components/ScreenErrorBoundary';
+import { WrappingTextButton } from '@/components/WrappingTextButton';
 import { useDepositCheckout } from '@/lib/checkout';
 import { DepositMode, useDepositQuote, waitForSaleResolved } from '@/lib/payments';
 import { shownServiceFeeCents } from '@/lib/bookingLogic';
@@ -134,10 +135,10 @@ function DepositScreen() {
                   {t('labels.depositPaid')}
                 </Text>
               </View>
-              <Text variant="titleMedium" style={{ fontWeight: '700', marginTop: 8, textAlign: 'center' }}>
+              <Text variant="titleMedium" style={styles.doneTitle}>
                 {t('deposit.reservedWith', { business: bizDisplayName })}
               </Text>
-              <Text variant="bodyMedium" style={{ marginTop: 4, textAlign: 'center' }}>
+              <Text variant="bodyMedium" style={styles.doneBody}>
                 {t('deposit.securedBody')}
               </Text>
               <Button mode="contained" style={{ marginTop: 16 }} onPress={toBookings}>
@@ -245,8 +246,9 @@ function DepositScreen() {
                   : t('deposit.payDeposit')}
             </Button>
 
-            <Button
-              mode="text"
+            {/* Not a Paper Button: its label is one line and cut the amount
+                off ("… ($47.03 with the Ser…"). This one wraps. */}
+            <WrappingTextButton
               style={styles.secondaryBtn}
               disabled={processing || !nativeAvailable || fullQuote.isFetching}
               onPress={() => pay('full')}
@@ -254,7 +256,7 @@ function DepositScreen() {
               {fullQuote.data && fullFeeCents > 0
                 ? t('deposit.prepayFullWithFee', { amount: money(fullQuote.data.amountCents) })
                 : t('deposit.prepayFull')}
-            </Button>
+            </WrappingTextButton>
 
             <Button mode="text" textColor={theme.colors.onSurfaceVariant} onPress={toBookings} disabled={processing}>
               {required ? t('common:actions.notNow') : t('deposit.skip')}
@@ -275,6 +277,10 @@ const styles = StyleSheet.create({
   banner: { marginBottom: 12 },
   card: { marginBottom: 12 },
   centerContent: { alignItems: 'center', paddingVertical: 16 },
+  // Full width (alignSelf 'stretch'): a bold centred line sized to its own
+  // words lost its last word on Android (see pay/[requestId].tsx).
+  doneTitle: { alignSelf: 'stretch', fontWeight: '700', marginTop: 8, textAlign: 'center' },
+  doneBody: { alignSelf: 'stretch', marginTop: 4, textAlign: 'center' },
   paidBadgeRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
   lineRow: { flexDirection: 'row', justifyContent: 'space-between' },
   payBtn: { marginTop: 4 },
