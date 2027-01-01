@@ -191,3 +191,13 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - 92bcd8f Booking and reschedule: when the client already holds that time, the message says which booking is in the way, in the app language. Shows only once migration 0327 is applied (NOT applied yet; waits for the V4 payment run).
 - eb9ac70 Account › Notifications: a note under a card no longer touches the next card (Email and Text tabs).
 - First pass V2.1–V2.28 passed before this update; none of these four changes seen on a phone yet.
+
+## 2027-01-01 (2) — runtime 1.0.4 (since ee64453): V2–V4 test fixes 1/1 (build V)
+
+- 1866f81 Booking form: the steps row keeps its height on a long step (V2.29; iPhone only).
+- 2a0dee1 Account › Photos & portfolio: title, spacing, long row titles wrap; done booking steps show a check (V2.34). Spanish portfolio consent paragraph: "salón" reads "negocio" in three places (Doug 1/1; English and the consent version unchanged).
+- 3e6e50b My bookings: "Pay deposit" shows without a pull to refresh after a request is sent, moved or cancelled; an incoming push refreshes My bookings (V4.41).
+- 2dcb3d4 Payments: the amount charged after a deposit on the Paid screen, the Payments list and the receipt ($36.69, with a "Deposit paid" line; V4.39); the prepay button wraps instead of cutting off (V4.34, V4.42); bold centred titles are full width (V4.7 "You paid Lord is", cause not proven, Android only by the evidence); a visit the shop booked shows its service name in Payments.
+- 9d0f9a7 Notifications: "Payment refunded" in both languages, opens that payment's receipt; receipts and refunds have their own icons.
+- Server, applied and deployed 1/1 before this update: migrations 0327 (a client cannot hold two bookings at the same time), 0328 (walk-in self-cancel), 0329 (paid notice after a deposit), 0330 (refund notices); notify-fanout v10.
+- None of these changes seen on a phone yet; V2, V3 and V4 retests follow on the iPhone.
