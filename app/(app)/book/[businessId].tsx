@@ -1498,8 +1498,11 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  // A sideways ScrollView grows to fill its parent unless told not to.
-  tabsRow: { flexGrow: 0 },
+  // A sideways ScrollView grows to fill its parent unless told not to, and it
+  // shrinks too: on iPhone the page under it is a ScrollView as tall as its
+  // own content, so on a long step (Confirm) the row was squeezed and the
+  // step names were cut through. It keeps its own height.
+  tabsRow: { flexGrow: 0, flexShrink: 0 },
   tabs: {
     flexDirection: 'row',
     alignItems: 'center',
