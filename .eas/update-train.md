@@ -183,3 +183,11 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - 6fe65bc, f9edaf1, 0405789, d831865 My bookings, "Filter and sort": Business and Service are search boxes with chips (nothing picked = all); the list and the keyboard stay open on scroll and on a tap beside them; "Hide keyboard" and the keyboard's Done key hide the keyboard; with a business picked, Service offers only that business's services. Passed on the S23 12/29.
 - 1052d76, 590b0b6, a08f758 Build V4, client side: a "Service fee" line on the pay screen and both deposit screens when the shop has the client pay it, the fee on receipts and on the Paid screen, a visit refunded in part still reads Paid. Server deployed 12/29 (0318-0326, create-payment-intent, create-deposit-intent). Every shop is on "You cover", so no fee shows until an owner changes it. NOT yet proven with a sandbox payment.
 - a45ef37 Wording: "Account › Notifications" and "Account › Photos & portfolio" where the text said Settings; Spanish bell list "Cita confirmada".
+
+## 2027-01-01 — runtime 1.0.4 (since 9aec2e4): V2 fixes 1/1 (build V2)
+
+- 5c6e8b2 Booking form: the five steps sit on one row that slides sideways.
+- 4fcd62a, 6e4cd61 Wording: "salon" reads "shop" across the app (Spanish "negocio"), including Account › Photos & portfolio "Shops". Business types, consent and legal text unchanged.
+- 92bcd8f Booking and reschedule: when the client already holds that time, the message says which booking is in the way, in the app language. Shows only once migration 0327 is applied (NOT applied yet; waits for the V4 payment run).
+- eb9ac70 Account › Notifications: a note under a card no longer touches the next card (Email and Text tabs).
+- First pass V2.1–V2.28 passed before this update; none of these four changes seen on a phone yet.
