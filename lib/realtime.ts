@@ -219,6 +219,8 @@ export function useRealtimeMySales(userId: string | undefined) {
           qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
           qc.invalidateQueries({ queryKey: ['my-appointment-sale'] });
           qc.invalidateQueries({ queryKey: ['my-deposit-applied'] });
+          // A deposit that lands (or is refunded) changes what is still owed.
+          qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
           qc.invalidateQueries({ queryKey: ['receipt'] });
         },
       )

@@ -204,6 +204,11 @@ export function usePushNotifications() {
         // A support reply also moves My requests and an open thread.
         qc.invalidateQueries({ queryKey: ['support-requests'] });
         qc.invalidateQueries({ queryKey: ['support-thread'] });
+        // Most pushes are about a booking (confirmed, declined, cancelled,
+        // expired): My bookings stays open under its tab and would keep the
+        // old answer until a pull to refresh.
+        qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
+        qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
       };
       // Route a tapped notification: payment reminders (kind 'pay') deep-link to
       // the pay screen, live-stream requests (kind 'live_consent') to the

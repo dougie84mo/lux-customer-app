@@ -325,6 +325,9 @@ export function useRequestBooking() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
+      // A request sent without paying can owe a deposit: My bookings offers
+      // "Pay deposit" from this list, and an unpaid request expires in 24 h.
+      qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
       qc.invalidateQueries({ queryKey: ['my-photo-consents'] });
     },
   });
@@ -385,6 +388,7 @@ export function useRescheduleBookingRequest() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
+      qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
       qc.invalidateQueries({ queryKey: ['available-days'] });
       qc.invalidateQueries({ queryKey: ['available-slots'] });
     },
@@ -435,6 +439,8 @@ export function useCancelBookingRequest() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['my-booking-requests'] });
+      // A cancelled request owes no deposit any more.
+      qc.invalidateQueries({ queryKey: ['my-deposits-due'] });
     },
   });
 }
