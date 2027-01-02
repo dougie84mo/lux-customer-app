@@ -65,6 +65,12 @@ function routeFor(item: NotificationRow): Href {
   if (type === 'payment_refunded' && typeof saleId === 'string') {
     return { pathname: '/(app)/receipts/[saleId]', params: { saleId } };
   }
+  // "A spot may be opening up" (notify_waitlist_entry): the shop wants the
+  // client to book, so it opens that shop's booking screen, not My bookings.
+  const waitlistShop = (item.data as { business_id?: unknown } | null)?.business_id;
+  if (type === 'waitlist' && typeof waitlistShop === 'string') {
+    return { pathname: '/(app)/book/[businessId]', params: { businessId: waitlistShop } };
+  }
   if (type === 'booking_rescheduled_by_client') return '/(app)/booking-requests';
   if (type === 'booking_cancelled_by_client') return '/(app)/appointments';
   if (type === 'client_checked_in') return '/(app)/appointments';

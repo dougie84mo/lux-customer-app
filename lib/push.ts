@@ -249,6 +249,12 @@ export function usePushNotifications() {
           router.push({ pathname: '/(app)/support-thread', params: { id: data.request_id } });
           return;
         }
+        // A waitlist notice (notify-fanout, type 'waitlist'): straight to that
+        // shop's booking screen, the same place the bell list opens.
+        if (data.type === 'waitlist' && typeof data.business_id === 'string') {
+          router.push({ pathname: '/(app)/book/[businessId]', params: { businessId: data.business_id } });
+          return;
+        }
         router.push('/(app)/notifications');
       };
       receivedSub = Notifications.addNotificationReceivedListener(refresh);
