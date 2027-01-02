@@ -34,7 +34,9 @@
     "reminder": {
       "title": "Appointment reminder",
       "body24h": "Reminder: {{service}} at {{shop}} is coming up tomorrow ({{when}})",
-      "body2h": "Reminder: {{service}} at {{shop}} starts in about 2 hours ({{when}})"
+      "body2h": "Reminder: {{service}} at {{shop}} starts in about 2 hours ({{when}})",
+      "bodyToday": "Reminder: {{service}} at {{shop}} is today ({{when}})",
+      "bodySoon": "Reminder: {{service}} at {{shop}} is coming up soon ({{when}})"
     },
     "message": {
       "title": "Message from {{shop}}"
@@ -57,7 +59,9 @@
     },
     "walkInAccepted": {
       "title": "You're in",
-      "body": "{{shop}} accepted your walk-in. Estimated wait: {{minutes}} min."
+      "body": "{{shop}} accepted your walk-in. Estimated wait: {{minutes}} min.",
+      "bodyFreeNow": "{{shop}} accepted your walk-in. A barber is free now.",
+      "bodyNoWait": "{{shop}} accepted your walk-in."
     },
     "walkInDeclined": {
       "title": "Walk-in declined",

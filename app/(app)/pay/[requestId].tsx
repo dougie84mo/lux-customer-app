@@ -202,7 +202,10 @@ function PayScreen() {
 
   // A prior deposit is auto-applied by the edge function, so the client only owes
   // the balance (never below zero) plus any tip.
-  const depositCents = depositApplied.data ?? 0;
+  // Once the visit is paid, the deposit the server took off that payment is
+  // the figure (0336): it stays right if the deposit is refunded afterwards.
+  const paidSale = isPaidSaleStatus(existingSale.data?.status) ? existingSale.data : null;
+  const depositCents = paidSale?.deposit_applied_cents ?? depositApplied.data ?? 0;
   // The Service fee, when this shop has the client pay one (build V4). It is
   // the server's figure; with no quote none is shown and none is charged.
   const feeQuote = usePaymentQuote({ businessId, appointmentId });

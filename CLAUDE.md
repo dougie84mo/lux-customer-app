@@ -178,7 +178,9 @@ read keyed off `auth.uid()`:
   `shows_service_fee` + `quoted_amount_cents`); the server charges the fee
   only then and answers `payments:errors.amountChanged` if the total moved.
   No quote = no fee shown and none charged. Receipts add the fee from
-  `my_sale_fees` (`0321`); it is not in `gross_cents`. These screens must not
+  `my_sale_fees` (`0321`); it is not in `gross_cents`. The deposit taken off a
+  visit's payment comes from `my_sale_deposits` (`0336`, recorded by the
+  server) and only for older sales from `depositAppliedBySale`. These screens must not
   reach phones before the server that knows `quote_only` is deployed: an
   older function would treat a quote as a real charge request. Deposit-at-booking and no-show fees are **not built** —
   they wait on the card-on-file slice in the business app

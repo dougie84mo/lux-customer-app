@@ -55,7 +55,7 @@ const DOCS: Record<string, LegalDoc> = {
       },
       {
         heading: 'The mirror’s camera',
-        body: 'The live camera feed is processed on the mirror itself and is never streamed to us. It is not recorded, not uploaded, and not retained. An image leaves the mirror only when a member of the salon’s team deliberately takes a photo — and only if you have agreed to mirror photos at that salon: when you booked, under Settings › Mirror photos, or in person. Each photo records that consent, who took it, and when. It goes to the salon’s private record of your visits and to your own LUX photos, and nobody else can see it. You can withdraw consent per salon or delete any photo at any time. We do not run facial recognition and we do not build biometric identifiers.',
+        body: 'The live camera feed is processed on the mirror itself and is never streamed to us. It is not recorded, not uploaded, and not retained. An image leaves the mirror only when a member of the salon’s team deliberately takes a photo — and only if you have agreed to mirror photos at that salon: when you booked, under Account › Photos & portfolio, or in person. Each photo records that consent, who took it, and when. It goes to the salon’s private record of your visits and to your own LUX photos, and nobody else can see it. You can withdraw consent per salon or delete any photo at any time. We do not run facial recognition and we do not build biometric identifiers.',
       },
       {
         heading: 'How long photos are kept',

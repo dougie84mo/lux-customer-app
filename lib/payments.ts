@@ -270,6 +270,9 @@ export type MyAppointmentSale = {
   tip_cents: number;
   /** The Service fee paid on top (build V4); not part of gross_cents. */
   service_fee_cents?: number;
+  /** The deposit the server took off this payment (0336); null when the sale
+   *  has no recorded figure (made before 0336). */
+  deposit_applied_cents?: number | null;
   created_at: string;
 };
 
@@ -297,6 +300,25 @@ async function fetchMySaleFees(saleId: string | null): Promise<Map<string, numbe
     if (r.sale_id && (r.service_fee_cents ?? 0) > 0) fees.set(r.sale_id, r.service_fee_cents as number);
   }
   return fees;
+}
+
+// The deposit taken off a sale's price, as the server recorded it when it
+// charged the card (sales.deposit_applied_cents, 0336; my_sale_deposits).
+// sale id → cents, only for sales that have a recorded figure. A sale made
+// before 0336 (or a failed read, or a server without the RPC yet) is not in
+// the map, and the caller works it out from the deposits still standing
+// (depositAppliedBySale), which goes wrong only once such a deposit is
+// refunded after the visit was paid.
+async function fetchMySaleDeposits(saleId: string | null): Promise<Map<string, number>> {
+  const recorded = new Map<string, number>();
+  const { data, error } = await supabase.rpc('my_sale_deposits', { p_sale_id: saleId });
+  if (error) return recorded;
+  for (const r of (data ?? []) as { sale_id: string; deposit_applied_cents: number | null }[]) {
+    if (r.sale_id && r.deposit_applied_cents != null) {
+      recorded.set(r.sale_id, Math.max(0, r.deposit_applied_cents));
+    }
+  }
+  return recorded;
 }
 
 // Service names of visits the SHOP put on the calendar for me (walk-ins,
@@ -350,7 +372,12 @@ export function useMyReceipts() {
       }[];
       if (rows.length === 0) return [];
       const fees = await fetchMySaleFees(null);
+      // Recorded by the server where it is; worked out for older sales.
       const depositApplied = depositAppliedBySale(rows);
+      for (const [id, cents] of await fetchMySaleDeposits(null)) {
+        if (cents > 0) depositApplied.set(id, cents);
+        else depositApplied.delete(id);
+      }
 
       // appointment → service_id, via my own booking_requests (RLS select-own).
       const apptIds = [...new Set(rows.map((r) => r.appointment_id).filter(Boolean))] as string[];
@@ -509,8 +536,16 @@ export function useReceiptDetail(saleId: string | undefined) {
       // the card was charged. Worked out from my own sales, like the list.
       let depositAppliedCents = 0;
       if (s.kind === 'sale' && s.appointment_id) {
-        const { data: mine } = await supabase.rpc('my_sales', { p_sale_id: null });
-        depositAppliedCents = depositAppliedBySale((mine ?? []) as SaleForDeposit[]).get(s.id) ?? 0;
+        // What the server recorded when it charged (0336) stays right after
+        // the deposit is refunded; older sales fall back to the deposits
+        // still standing.
+        const recorded = (await fetchMySaleDeposits(s.id)).get(s.id);
+        if (recorded != null) {
+          depositAppliedCents = recorded;
+        } else {
+          const { data: mine } = await supabase.rpc('my_sales', { p_sale_id: null });
+          depositAppliedCents = depositAppliedBySale((mine ?? []) as SaleForDeposit[]).get(s.id) ?? 0;
+        }
       }
 
       return {
@@ -596,7 +631,12 @@ export function useMyAppointmentSale(appointmentId: string | undefined) {
       const sale = rows.find((r) => isPaidSaleStatus(r.status)) ?? rows[0];
       // The Service fee is in what was charged and not in gross_cents (V4).
       const fees = await fetchMySaleFees(sale.id);
-      return { ...sale, service_fee_cents: fees.get(sale.id) ?? 0 };
+      const deposits = await fetchMySaleDeposits(sale.id);
+      return {
+        ...sale,
+        service_fee_cents: fees.get(sale.id) ?? 0,
+        deposit_applied_cents: deposits.get(sale.id) ?? null,
+      };
     },
   });
 }

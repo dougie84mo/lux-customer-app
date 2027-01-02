@@ -94,7 +94,7 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
     case 'reminder': {
       // 0034: 'Reminder: ' || coalesce(svc,'your appointment') || ' at ' || coalesce(biz,'the shop')
       //       || ' ' || phrase || ' (' || local time || ')'; data.window '24h'|'2h', data.start.
-      const m = /^Reminder: (.+?) at (.+) (is coming up tomorrow|starts in about 2 hours) \(.+\)$/s.exec(body);
+      const m = /^Reminder: (.+?) at (.+) (is coming up tomorrow|starts in about 2 hours|is today|is coming up soon) \(.+\)$/s.exec(body);
       const start = isoTime(data.start);
       const reminderTitle = title('Appointment reminder', t('copy.reminder.title'));
       if (!m || !start) return { title: reminderTitle, body: n.body };
@@ -106,7 +106,13 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
       return {
         title: reminderTitle,
         body:
-          m[3] === 'is coming up tomorrow' ? t('copy.reminder.body24h', vars) : t('copy.reminder.body2h', vars),
+          m[3] === 'is coming up tomorrow'
+            ? t('copy.reminder.body24h', vars)
+            : m[3] === 'is today'
+              ? t('copy.reminder.bodyToday', vars)
+              : m[3] === 'is coming up soon'
+                ? t('copy.reminder.bodySoon', vars)
+                : t('copy.reminder.body2h', vars),
       };
     }
 
@@ -114,7 +120,7 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
       // 0051: title 'Message from ' || coalesce(biz,'your salon'); body = the salon's own words.
       const m = /^Message from (.+)$/s.exec(n.title);
       return {
-        title: m ? t('copy.message.title', { shop: name(m[1], 'your salon', 'yourSalon') }) : n.title,
+        title: m ? t('copy.message.title', { shop: name(m[1] === 'your shop' ? 'your salon' : m[1], 'your salon', 'yourSalon') }) : n.title,
         body: n.body,
       };
     }
@@ -124,7 +130,7 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
       const m = /^(.+) has an opening — book soon to grab it\.$/s.exec(body);
       return {
         title: title('A spot may be opening up', t('copy.waitlist.title')),
-        body: m ? t('copy.waitlist.body', { shop: name(m[1], 'Your salon', 'yourSalonStart') }) : n.body,
+        body: m ? t('copy.waitlist.body', { shop: name(m[1] === 'Your shop' ? 'Your salon' : m[1], 'Your salon', 'yourSalonStart') }) : n.body,
       };
     }
 
@@ -165,12 +171,20 @@ export function notificationCopy(n: NotificationCopyInput, locale: AppLocale): N
     case 'walk_in_accepted': {
       // 0244 notify_walk_in_request: coalesce(biz,'The shop') || ' accepted your walk-in. Estimated wait: '
       //       || coalesce(wait,0) || ' min.'
-      const m = /^(.+) accepted your walk-in\. Estimated wait: (\d+) min\.$/s.exec(body);
+      // 0335: "... A barber is free now." with a 0 wait, and nothing after the
+      // first sentence when there is no estimate. A stored "0 min" (before
+      // 0335) reads as free now too.
+      const m = /^(.+) accepted your walk-in\.(?: Estimated wait: (\d+) min\.| (A barber is free now)\.)?$/s.exec(body);
+      const shopName = m ? name(m[1], 'The shop', 'theShopStart') : '';
       return {
         title: title("You're in", t('copy.walkInAccepted.title')),
-        body: m
-          ? t('copy.walkInAccepted.body', { shop: name(m[1], 'The shop', 'theShopStart'), minutes: m[2] })
-          : n.body,
+        body: !m
+          ? n.body
+          : m[3] || m[2] === '0'
+            ? t('copy.walkInAccepted.bodyFreeNow', { shop: shopName })
+            : m[2]
+              ? t('copy.walkInAccepted.body', { shop: shopName, minutes: m[2] })
+              : t('copy.walkInAccepted.bodyNoWait', { shop: shopName }),
       };
     }
 

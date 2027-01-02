@@ -34,7 +34,9 @@
     "reminder": {
       "title": "Recordatorio de cita",
       "body24h": "Recordatorio: {{service}} en {{shop}} es mañana ({{when}})",
-      "body2h": "Recordatorio: {{service}} en {{shop}} empieza en unas 2 horas ({{when}})"
+      "body2h": "Recordatorio: {{service}} en {{shop}} empieza en unas 2 horas ({{when}})",
+      "bodyToday": "Recordatorio: {{service}} en {{shop}} es hoy ({{when}})",
+      "bodySoon": "Recordatorio: {{service}} en {{shop}} es pronto ({{when}})"
     },
     "message": {
       "title": "Mensaje de {{shop}}"
@@ -57,7 +59,9 @@
     },
     "walkInAccepted": {
       "title": "Tienes lugar",
-      "body": "{{shop}} aceptó tu solicitud sin cita. Espera estimada: {{minutes}} min."
+      "body": "{{shop}} aceptó tu solicitud sin cita. Espera estimada: {{minutes}} min.",
+      "bodyFreeNow": "{{shop}} aceptó tu solicitud sin cita. Hay un barbero libre ahora.",
+      "bodyNoWait": "{{shop}} aceptó tu solicitud sin cita."
     },
     "walkInDeclined": {
       "title": "Solicitud sin cita rechazada",

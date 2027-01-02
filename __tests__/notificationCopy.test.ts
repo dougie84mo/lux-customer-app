@@ -117,10 +117,23 @@ describe('notificationCopy', () => {
     const accepted = {
       type: 'walk_in_accepted',
       title: "You're in",
-      body: 'Studio Nine accepted your walk-in. Estimated wait: 0 min.',
+      body: 'Studio Nine accepted your walk-in. Estimated wait: 12 min.',
       data: {},
     };
     expect(notificationCopy(accepted, 'en')).toEqual({ title: accepted.title, body: accepted.body });
+    // 0335: a free barber is "free now", never "0 min" (also for a row stored
+    // as "0 min" before it), and no estimate leaves the wait out.
+    const freeNow = 'Studio Nine accepted your walk-in. A barber is free now.';
+    expect(notificationCopy({ ...accepted, body: freeNow }, 'en').body).toBe(freeNow);
+    expect(
+      notificationCopy({ ...accepted, body: 'Studio Nine accepted your walk-in. Estimated wait: 0 min.' }, 'en').body,
+    ).toBe(freeNow);
+    expect(notificationCopy({ ...accepted, body: freeNow }, 'es').body).toBe(
+      'Studio Nine aceptó tu solicitud sin cita. Hay un barbero libre ahora.',
+    );
+    expect(notificationCopy({ ...accepted, body: 'Studio Nine accepted your walk-in.' }, 'es').body).toBe(
+      'Studio Nine aceptó tu solicitud sin cita.',
+    );
     expect(
       notificationCopy({ type: 'walk_in_declined', title: 'Walk-in declined', body: 'Reworded by the server.', data: {} }, 'es'),
     ).toEqual({ title: 'Solicitud sin cita rechazada', body: 'Reworded by the server.' });
