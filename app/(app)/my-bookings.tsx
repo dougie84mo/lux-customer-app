@@ -309,14 +309,20 @@ function MyBookingsScreen() {
     }
   };
 
+  // A refused move is said inside the Reschedule box, which stays open so
+  // another time can be picked: the page's message bar is behind the box.
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
   const onConfirmReschedule = async (start: Date) => {
     if (!rescheduling) return;
+    setRescheduleError(null);
     try {
       await reschedule.mutateAsync({ requestId: rescheduling.id, start });
       setRescheduling(null);
       setFeedback(t('myBookings.feedback.rescheduled'));
     } catch (err: any) {
-      setFeedback(ownTimeClashText(err) ?? err?.message ?? t('myBookings.feedback.rescheduleFailed'));
+      setRescheduleError(
+        ownTimeClashText(err) ?? err?.message ?? t('myBookings.feedback.rescheduleFailed'),
+      );
     }
   };
 
@@ -535,6 +541,7 @@ function MyBookingsScreen() {
                     title={t('myBookings.reschedule')}
                     onPress={() => {
                       setMenuFor(null);
+                      setRescheduleError(null);
                       setRescheduling(item);
                     }}
                   />
@@ -869,6 +876,8 @@ function MyBookingsScreen() {
         }
         currentStart={rescheduling?.confirmed_start ?? rescheduling?.requested_start}
         submitting={reschedule.isPending}
+        error={rescheduleError}
+        onPick={() => setRescheduleError(null)}
         onDismiss={() => setRescheduling(null)}
         onConfirm={onConfirmReschedule}
       />

@@ -94,6 +94,7 @@
       "acknowledge": "Please acknowledge the cancellation policy to continue.",
       "smsPhone": "Enter a US mobile number for texts, or untick the text box."
     },
+    "termsChanged": "{{business}} changed its booking terms while this page was open. Check them below, then continue.",
     "sendFailed": "Could not send your request",
     "next": "Next",
     "prefs": {

@@ -114,7 +114,17 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
     name?: string;
     serviceId?: string;
   }>();
-  const { data: info, isLoading, error } = useBusinessBookingInfo(businessId);
+  const { data: info, isLoading, error, refetch: refetchInfo } = useBusinessBookingInfo(businessId);
+  // A page left open keeps the shop's terms as they were when it loaded, and
+  // nothing asked again: a deposit the shop switched on meanwhile was not
+  // shown, and the client sent a request without seeing it (hand test V4.61,
+  // 1/1/27). So the terms are read again each time the page comes back into
+  // view, and once more before "5. Send" opens (onContinue).
+  useFocusEffect(
+    useCallback(() => {
+      void refetchInfo();
+    }, [refetchInfo]),
+  );
   const { data: pub } = useBusinessPublic(businessId);
   // Reachable by deep link even though discovery filters unbookable businesses
   // out (0126). Without this the whole four-step flow runs and only fails at
@@ -375,6 +385,18 @@ function BookScreen({ onBooked }: { onBooked: () => void }) {
   // "4. Confirm" → Send. Nothing is sent here.
   const onContinue = async () => {
     if (!readForm()) return;
+    // The shop's terms as they are now. If they are not the ones on screen,
+    // stay on "4. Confirm": it redraws with the new policy and deposit, the
+    // tick is asked for again, and the next tap goes on. A failed read keeps
+    // what is on screen; the server decides about the deposit either way.
+    const shown = JSON.stringify(info?.policy ?? null);
+    const fresh = await refetchInfo();
+    if (fresh.data && JSON.stringify(fresh.data.policy ?? null) !== shown) {
+      setAcknowledged(false);
+      return setFeedback(
+        t('book.termsChanged', { business: bizName ?? t('book.notTaking.thisBusiness') }),
+      );
+    }
     // The entitlement check settled without an answer. Browsing stayed open on
     // purpose, but we don't offer to send a request we can't stand behind: ask
     // once more, and stop here if the answer comes back no. If the retry fails

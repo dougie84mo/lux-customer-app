@@ -94,6 +94,7 @@
       "acknowledge": "Acepta la política de cancelación para continuar.",
       "smsPhone": "Ingresa un número de celular de EE. UU. para los mensajes, o desmarca la casilla de texto."
     },
+    "termsChanged": "{{business}} cambió sus condiciones de reserva mientras esta página estaba abierta. Revísalas abajo y continúa.",
     "sendFailed": "No se pudo enviar tu solicitud",
     "next": "Siguiente",
     "prefs": {

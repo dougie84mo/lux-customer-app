@@ -19,6 +19,8 @@ export function RescheduleSheet({
   rescheduleId,
   currentStart,
   submitting = false,
+  error,
+  onPick,
   onDismiss,
   onConfirm,
 }: {
@@ -33,6 +35,12 @@ export function RescheduleSheet({
   rescheduleId?: string | null;
   currentStart?: string | null;
   submitting?: boolean;
+  /** Why the last "Confirm new time" was refused. Shown inside the box, above
+   *  the buttons: a message bar on the page behind is covered by this box
+   *  (hand test V2.38, 1/1/27). The caller clears it in `onPick`. */
+  error?: string | null;
+  /** A time was picked (or the box opened with none). */
+  onPick?: (start: Date | null) => void;
   onDismiss: () => void;
   onConfirm: (start: Date) => void;
 }) {
@@ -44,6 +52,11 @@ export function RescheduleSheet({
   useEffect(() => {
     if (visible) setPicked(null);
   }, [visible]);
+
+  const pick = (start: Date | null) => {
+    setPicked(start);
+    onPick?.(start);
+  };
 
   return (
     <Portal>
@@ -69,9 +82,20 @@ export function RescheduleSheet({
             durationMinutes={durationMinutes}
             rescheduleId={rescheduleId}
             value={picked}
-            onChange={setPicked}
+            onChange={pick}
           />
         </ScrollView>
+
+        {error ? (
+          <Text
+            variant="bodyMedium"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={[styles.error, { color: theme.colors.error }]}
+          >
+            {error}
+          </Text>
+        ) : null}
 
         <View style={styles.actions}>
           <Button onPress={onDismiss} disabled={submitting}>
@@ -97,5 +121,6 @@ const styles = StyleSheet.create({
   // points, never a percentage (see lib/sheet.ts).
   sheet: { margin: 16, borderRadius: 20, padding: 20, height: sheetMaxHeight(0.85) },
   picker: { flex: 1 },
+  error: { marginTop: 12 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 },
 });
