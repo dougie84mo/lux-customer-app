@@ -201,3 +201,9 @@ Android needs nothing: it shows its own system wording, already in the phone's l
 - 9d0f9a7 Notifications: "Payment refunded" in both languages, opens that payment's receipt; receipts and refunds have their own icons.
 - Server, applied and deployed 1/1 before this update: migrations 0327 (a client cannot hold two bookings at the same time), 0328 (walk-in self-cancel), 0329 (paid notice after a deposit), 0330 (refund notices); notify-fanout v10.
 - None of these changes seen on a phone yet; V2, V3 and V4 retests follow on the iPhone.
+
+## 2027-01-02 — runtime 1.0.4 (since ff810cf): Reschedule box error; booking page re-reads the shop's terms (build V)
+
+- a6a9596 V2.38: a refused reschedule ("You already have ... at that time", time just taken, too late to move) is shown inside the "Reschedule" box above the buttons; the box stays open and picking another time clears it.
+- a6a9596 V4.61: the booking page reads the shop's deposit and policy again when it comes back into view and when "Continue" is tapped on "4. Confirm". If they changed, it stays on "4. Confirm" with the new terms, asks for the policy tick again and says so.
+- Not seen on a phone yet.
